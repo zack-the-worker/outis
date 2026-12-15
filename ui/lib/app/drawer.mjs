@@ -4,6 +4,7 @@ import { Avatar, Button, Combobox, Field, Icon, IconButton, Pill, Switch, showTo
 import { StatusPill, toneOf } from '../app-components.mjs';
 import { t } from '../i18n.mjs';
 import * as api from '../api.mjs';
+import { formValues, restoreEdits } from '../forms.mjs';
 import { state, byId, shown } from './state.mjs';
 import { run } from './stream.mjs';
 import { renderProfilesGrid } from './profiles.mjs';
@@ -25,6 +26,10 @@ export const pxOption = (value, label, current) =>
     ? html`<option value="${value}" selected>${label}</option>`
     : html`<option value="${value}">${label}</option>`;
 
+// The form as last drawn: { id, values }. Renaming opens a dialog, which takes the focus away, and the drawer behind it
+// is redrawn; what the user had changed but not saved must survive that.
+let drawn = null;
+
 export function renderDrawer() {
   const p = byId(state.selectedId);
   const drawer = document.getElementById('detailDrawer');
@@ -45,6 +50,7 @@ export function renderDrawer() {
   // link although the user chose nothing.
   const proxyOrphaned = !!p.proxyId && !proxyList.some((px) => px.id === p.proxyId);
 
+  const edits = drawn?.id === p.id ? formValues(drawer) : null;
   mount(
     drawer,
     html`
@@ -53,7 +59,17 @@ export function renderDrawer() {
           <div class="flex items-center gap-2.5 min-w-0">
             ${Avatar({ initials: p.initials, tone: toneOf(v.status) })}
             <div class="min-w-0">
-              <h2 class="text-title font-semibold text-ink truncate">${p.id}</h2>
+              <div class="flex items-center gap-1 min-w-0">
+                <h2 class="text-title font-semibold text-ink truncate">${p.name}</h2>
+                ${IconButton({
+                  icon: 'pencil',
+                  label: t('Rename'),
+                  variant: 'ghost',
+                  size: 'sm',
+                  class: 'w-7 h-7 shrink-0',
+                  attrs: { 'data-action': 'rename', 'data-id': p.id },
+                })}
+              </div>
               <div class="mt-1 flex items-center gap-2">
                 ${StatusPill(v.status)} ${p.archived ? Pill({ label: t('Archived'), tone: 'warn' }) : null}
               </div>
@@ -77,6 +93,12 @@ export function renderDrawer() {
 
         <form id="drawerForm" class="space-y-3.5">
           <div class="spatial-recessed rounded-tile px-3.5 py-3 space-y-1.5 text-sm">
+            ${p.name === p.id
+              ? null
+              : html`<div class="flex items-center justify-between gap-3">
+                  <span class="text-ink-3">${t('ID (for AI apps and scripts)')}</span>
+                  <code class="font-mono text-ink truncate">${p.id}</code>
+                </div>`}
             <div class="flex items-center justify-between gap-3">
               <span class="text-ink-3">Proxy</span>
               <code class="${cx('font-mono truncate', p.proxyMissing ? 'text-warn-soft-ink' : 'text-ink')}"
@@ -219,6 +241,9 @@ export function renderDrawer() {
       </div>
     `,
   );
+  const values = formValues(drawer);
+  if (edits) restoreEdits(drawer, drawn.values, edits);
+  drawn = { id: p.id, values };
 }
 
 /**
@@ -289,6 +314,7 @@ export function openDrawer(id) {
   // A temporary profile has no persistent configuration to edit (the server returns 409 for PATCH), so the form is not opened.
   if (byId(id)?.temporary) return showToast(t('A temporary profile has no settings to edit; stopping it deletes it.'), 'neutral', 4000);
   state.selectedId = id;
+  drawn = null; // opened afresh: show what is saved
   const drawer = document.getElementById('detailDrawer');
   drawer.classList.remove('hidden');
   drawer.classList.add('flex');
@@ -347,13 +373,13 @@ export function saveDrawer(id) {
   const save = () =>
     run(id, async () => {
       await api.patchProfile(id, body);
-      showToast(t('Saved {0}', id), 'running');
+      showToast(t('Saved {0}', p.name), 'running');
       closeDrawer();
     });
   // A logged-in account that suddenly shows up on another device is easy to flag: ask before doing it.
   if (!api.deviceChangeRisk(body, p)) return save();
   openConfirm({
-    title: t('Change the device of {0}?', id),
+    title: t('Change the device of {0}?', p.name),
     description: t('This profile has been opened before, so it may hold cookies and logins. Sites that know an account will see it move to another device, which is easy to flag.'),
     body: html`<p class="text-sm text-ink-2 leading-relaxed">${t('For a whole new identity, use "New fingerprint" and delete the data too.')}</p>`,
     confirmLabel: t('Change it anyway'),

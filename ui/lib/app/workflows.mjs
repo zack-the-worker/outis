@@ -4,7 +4,7 @@ import { Button, EmptyState, Field, IconButton, MetaRow, PageHeader, Pill, Spinn
 import { CheckRow, CheckSummary } from '../app-components.mjs';
 import { t } from '../i18n.mjs';
 import * as api from '../api.mjs';
-import { state, byId } from './state.mjs';
+import { state, byId, nameOf } from './state.mjs';
 import { pageOf, typingIn, ListSearch, Pager, NoMatch } from './listing.mjs';
 import { openConfirm, closeModal, showModal } from './modal.mjs';
 import { render } from './render.mjs';
@@ -210,7 +210,7 @@ export function openWorkflowRun(name) {
         <label class="field-label" for="wfProfile">${t('Run on profile')}</label>
         <div class="spatial-recessed h-ctl-lg rounded-field flex items-center">
           <select id="wfProfile" class="field-input w-full px-3.5 bg-transparent">
-            ${rows.map((p) => html`<option value="${p.id}">${p.id}${p.status === 'running' ? '' : ` — ${t('not open, will open automatically')}`}</option>`)}
+            ${rows.map((p) => html`<option value="${p.id}">${p.name}${p.status === 'running' ? '' : ` — ${t('not open, will open automatically')}`}</option>`)}
           </select>
         </div>
       </div>
@@ -239,7 +239,7 @@ export async function runWorkflowNow(name) {
   if (byId(id)?.status !== 'running') {
     showModal({
       id: 'wf-run',
-      title: t('Opening {0}', id),
+      title: t('Opening {0}', nameOf(id)),
       body: html`<div class="py-8 flex flex-col items-center gap-3 text-ink-2">${Spinner('w-5 h-5')}</div>`,
     });
     try {
@@ -247,7 +247,7 @@ export async function runWorkflowNow(name) {
     } catch (e) {
       return showModal({
         id: 'wf-run',
-        title: t('Could not open {0}', id),
+        title: t('Could not open {0}', nameOf(id)),
         body: html`<div class="pill-error rounded-tile px-3.5 py-3 text-sm">${e.message}</div>`,
         footer: Button({ label: t('Close'), variant: 'secondary', attrs: { 'data-action': 'close-modal' } }),
       });
@@ -257,7 +257,7 @@ export async function runWorkflowNow(name) {
   showModal({
     id: 'wf-run',
     title: t('Running {0}', name),
-    description: t('on {0}', id),
+    description: t('on {0}', nameOf(id)),
     body: html`<div class="py-8 flex flex-col items-center gap-3 text-ink-2">
       ${Spinner('w-5 h-5')}<span class="text-body">${t('Watch the Chrome window to follow along')}</span>
     </div>`,
@@ -279,7 +279,7 @@ export async function runWorkflowNow(name) {
   showModal({
     id: 'wf-run',
     title: r.ok ? t('Finished {0}', name) : t('{0} stopped at step {1}', name, r.failedAt),
-    description: t('on {0}', id),
+    description: t('on {0}', nameOf(id)),
     body: html`<div class="space-y-2.5 max-h-[52vh] overflow-y-auto">
       ${CheckSummary({
         passed: r.ok,

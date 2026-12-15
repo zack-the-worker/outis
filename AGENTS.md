@@ -6,11 +6,15 @@ all shared rules are written here, so do not put them in an agent-specific file.
 
 Outis is a multi-profile browser (public repo): a launcher + proxy forwarder (Rust) + Local API + MCP server +
 Tailwind UI + Tauri desktop shell. The user-facing README comes in two editions, [README.md](README.md) (English,
-the default) and [README.vi.md](README.vi.md); the decision log and measurements are in
+the default) and [README.vi.md](README.vi.md); everything technical (running from source, configuration, API and tool
+tables, limitations) is in [docs/technical-guide.md](docs/technical-guide.md), English only; the decision log and measurements are in
 [docs/engineering-notes.md](docs/engineering-notes.md); the credentials design is in
 [docs/credentials.md](docs/credentials.md). MIT license ([LICENSE](LICENSE)).
 
-The two READMEs must always match: changing one means changing the other in the same change. Below, "README" means both.
+The two READMEs must always match: changing one means changing the other in the same change. They are for people with no
+technical background: how to install, the first steps, what to ask an AI, common problems. Keep commands, settings, routes
+and internals out of them (the macOS quarantine command is the one exception) and put those in the technical guide. Below,
+"README" means both editions and "the guide" means `docs/technical-guide.md`.
 
 ## Repo layout
 
@@ -31,21 +35,22 @@ descriptions to do their work; when those are wrong, the agent does the wrong th
 
 | You change | You must review and update |
 |---|---|
-| Add/rename/remove an **MCP tool**, or change its parameters or behavior (`src/<feature>/tools.mjs`; the server and the session state are `src/mcp/mcp.mjs` and `src/mcp/session.mjs`) | The tool table and the tool count (Features section) in both READMEs; `.agents/skills/outis/SKILL.md` (the "Tool map" table and the usage rules); `src/mcp/mcp.test.mjs`. A new tool name missing from SKILL.md turns `test/skill.test.mjs` red |
-| Add/change a **Local API route** (`src/<feature>/routes.mjs`, or `src/api/api.mjs` for `/profiles`, `/temp-profiles`, `/events`) | The header comment of `src/api/api.mjs` (the one table of every route); the route table in the README; `.agents/skills/outis/references/local-api.md` |
-| Add/change a **workflow op**, the element-matching rules, a parameter, or `validate` (`src/workflow/validate.mjs`, `match.mjs`, `params.mjs`, `workflow.mjs`) | `OP_REFERENCE` in `src/workflow/tools.mjs` (the `outis_workflow_ops` tool); the op count in both READMEs (Features and MCP tools sections; it must equal `Object.keys(OPS).length` in `src/workflow/validate.mjs`), the `outis_workflow_ops` row of `docs/engineering-notes.md`, and the `[Unreleased]` section of `CHANGELOG.md`; `.agents/skills/outis/references/workflows.md` |
-| **Credentials / vault / TOTP** (`src/credential/vault.mjs`, `src/credential/credstate.mjs`, `src/credential/totp.mjs`) | `docs/credentials.md`; the Credentials section of the README; the descriptions of `outis_type`/`outis_credential_status`; the safety part of `.agents/skills/outis/SKILL.md` and `references/local-api.md` |
-| **Profile configuration** (`normalizeConf` in `src/profile/config.mjs`: proxy, timezone, locale, fp*, compress…) | The header comment of `src/api/api.mjs`; the README; `.agents/skills/outis/references/local-api.md`; the profile form in `ui/` |
+| Add/rename/remove an **MCP tool**, or change its parameters or behavior (`src/<feature>/tools.mjs`; the server and the session state are `src/mcp/mcp.mjs` and `src/mcp/session.mjs`) | The tool table and the tool count (Features section) in the guide; `.agents/skills/outis/SKILL.md` (the "Tool map" table and the usage rules); `src/mcp/mcp.test.mjs`. A new tool name missing from SKILL.md turns `test/skill.test.mjs` red |
+| Add/change a **Local API route** (`src/<feature>/routes.mjs`, or `src/api/api.mjs` for `/profiles`, `/temp-profiles`, `/events`) | The header comment of `src/api/api.mjs` (the one table of every route); the route table in the guide; `.agents/skills/outis/references/local-api.md` |
+| Add/change a **workflow op**, the element-matching rules, a parameter, or `validate` (`src/workflow/validate.mjs`, `match.mjs`, `params.mjs`, `workflow.mjs`) | `OP_REFERENCE` in `src/workflow/tools.mjs` (the `outis_workflow_ops` tool); the op count in the guide (Features and MCP tools sections; it must equal `Object.keys(OPS).length` in `src/workflow/validate.mjs`), the `outis_workflow_ops` row of `docs/engineering-notes.md`, and the `[Unreleased]` section of `CHANGELOG.md`; `.agents/skills/outis/references/workflows.md` |
+| **Credentials / vault / TOTP** (`src/credential/vault.mjs`, `src/credential/credstate.mjs`, `src/credential/totp.mjs`) | `docs/credentials.md`; the Credentials section of the guide; the descriptions of `outis_type`/`outis_credential_status`; the safety part of `.agents/skills/outis/SKILL.md` and `references/local-api.md` |
+| **Profile configuration** (`normalizeConf` in `src/profile/config.mjs`: proxy, timezone, locale, fp*, compress…) | The header comment of `src/api/api.mjs`; the Configuration section of the guide; `.agents/skills/outis/references/local-api.md`; the profile form in `ui/` |
 | **UI** (`ui/`) | `ui/README.md` if a convention changes; **both languages**: the English sentence is the `t(...)` key, its Vietnamese translation goes in the `VI` table of `ui/lib/i18n.mjs` (a test scans the source); run `npm run ui:build` |
 | Anything a user can see change | The `[Unreleased]` section of `CHANGELOG.md` |
-| The **app version** or the release flow (`scripts/release.mjs`, `.github/workflows/release.yml`) | Bump only with `npm run release:bump -- <x.y.z>`, never one file by hand (`test/version.test.mjs` turns red when the manifests disagree or `CHANGELOG.md` has no section for the version); the Releases section of `CONTRIBUTING.md`, the Desktop app section of both READMEs, `desktop/README.md` |
-| **Common errors / error messages** users often hit | `.agents/skills/outis/references/troubleshooting.md` |
-| Environment variables (`OUTIS_*`), run commands, system requirements | The Configuration/Requirements tables in the README, `CONTRIBUTING.md` if the build changes, and `.agents/skills/outis/references/local-api.md` if relevant |
+| The **app version** or the release flow (`scripts/release.mjs`, `.github/workflows/release.yml`) | Bump only with `npm run release:bump -- <x.y.z>`, never one file by hand (`test/version.test.mjs` turns red when the manifests disagree or `CHANGELOG.md` has no section for the version); the Releases section of `CONTRIBUTING.md`, the Desktop app section of the guide, `desktop/README.md` |
+| **Common errors / error messages** users often hit | `.agents/skills/outis/references/troubleshooting.md`; the Common problems table in both READMEs when a non-technical user can hit it |
+| **Installing the app, the first launch or the labels** the README names (`Install MCP & Skill`, `New profile`…) | Both READMEs |
+| Environment variables (`OUTIS_*`), run commands, system requirements | The Configuration/Requirements tables in the guide, `CONTRIBUTING.md` if the build changes, and `.agents/skills/outis/references/local-api.md` if relevant |
 | A new **package manifest** (`package.json`, `Cargo.toml`) in another directory | An entry in `.github/dependabot.yml` and an audit step in `.github/workflows/security.yml` |
 | A test value that **Betterleaks** flags (`npm run secrets`) | The `filter` in `.betterleaks.toml`, as narrow as possible (rule + path, the exact value where you can). Never filter a real secret: remove it and tell the user to rotate it |
 
 **A feature, its implementation and its docs are one unit.** A change is not done while any of them disagrees with
-the others: the code and its tests; every place that says what the feature does (both READMEs, `docs/`, the feature's
+the others: the code and its tests; every place that says what the feature does (both READMEs, the guide and the rest of `docs/`, the feature's
 `AGENTS.md`, the skill and its `references/`, MCP tool descriptions, `OP_REFERENCE`); and every figure those places
 quote (how many ops or tools, versions, defaults, limits). The table above lists the usual places, not all of them:
 before reporting done, grep the repo for the names and figures you touched (for example `grep -rn "<old count> op"` after adding an op) and fix
@@ -96,7 +101,7 @@ There is exactly **one** copy: `.agents/skills/outis/`. `.claude/skills/outis` i
 Claude Code only loads skills from `.claude/skills/`; if another agent needs its own directory, add a symlink too, **do
 not copy** (there were once two copies in two places and they drifted apart; `test/skill.test.mjs` turns red if
 `.claude/skills/outis` stops being a symlink). Always edit files through the path `.agents/skills/outis/`. To install it
-for a user: symlink that directory into the skill directory of the agent they use (see the README).
+for a user: symlink that directory into the skill directory of the agent they use (see the guide).
 
 Keep the skill truthful: write only what the code really does; do not claim what has not been measured. Do not duplicate
 the op table of `outis_workflow_ops` into the skill; only point to it.
@@ -138,7 +143,7 @@ The e2e tests (`npm run e2e:*`) need a real Chrome and `e2e/shop.mjs`; they are 
 
 ## Do not commit
 
-`.api-token`, `profiles.json`, `proxies.json`, `credentials.json`, `.vault-key`, `credential-state.json`,
+`.api-token`, `.mcp-seen`, `profiles.json`, `proxies.json`, `credentials.json`, `.vault-key`, `credential-state.json`,
 `credential-audit.log`, `profiles/`, `.mcp.json`, `out/`, `run/` are already in `.gitignore`; do not remove them from it
 and do not `git add -f` unless asked. Do not put real credentials, tokens or proxy URLs with passwords into code, tests,
 docs or commits. Destructive operations (deleting a profile, deleting a credential, pushing) are done only when the user

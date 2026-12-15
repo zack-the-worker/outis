@@ -33,9 +33,9 @@ responses. The repo rules are in the root `AGENTS.md`; this file only adds what 
 
 ## When you change this folder
 
-- An op, the matching rules, a parameter or `validate`: `OP_REFERENCE` in `tools.mjs`; the op count in both
-  READMEs (it must equal `Object.keys(OPS).length`), `docs/engineering-notes.md` and the `[Unreleased]` section of `CHANGELOG.md`; `.agents/skills/outis/references/workflows.md`.
-- A route in `routes.mjs`: the route table in the header of `src/api/api.mjs`, both READMEs,
+- An op, the matching rules, a parameter or `validate`: `OP_REFERENCE` in `tools.mjs`; the op count in
+  `docs/technical-guide.md` (it must equal `Object.keys(OPS).length`), `docs/engineering-notes.md` and the `[Unreleased]` section of `CHANGELOG.md`; `.agents/skills/outis/references/workflows.md`.
+- A route in `routes.mjs`: the route table in the header of `src/api/api.mjs`, `docs/technical-guide.md`,
   `.agents/skills/outis/references/local-api.md`.
-- An MCP tool: the tool table and tool count in both READMEs, `.agents/skills/outis/SKILL.md`, `src/mcp/mcp.test.mjs`.
+- An MCP tool: the tool table and tool count in `docs/technical-guide.md`, `.agents/skills/outis/SKILL.md`, `src/mcp/mcp.test.mjs`.
 - Tests: `workflow.test.mjs`, `data.test.mjs`; with a real browser: `npm run e2e:workflow`, `npm run e2e:ops`.

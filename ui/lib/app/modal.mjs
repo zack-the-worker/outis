@@ -24,6 +24,12 @@ export function openConfirm({ title, description, body, confirmLabel, onYes }) {
   );
 }
 
+/** Whether a modal is open, or the one with this id. A closed modal is only hidden: its markup stays in the page. */
+export const modalOpen = (id = null) => {
+  const root = document.getElementById('modalRoot');
+  return !root.classList.contains('hidden') && (!id || !!root.querySelector(`[data-modal="${id}"]`));
+};
+
 export const closeModal = () => {
   const root = document.getElementById('modalRoot');
   root.classList.add('hidden');

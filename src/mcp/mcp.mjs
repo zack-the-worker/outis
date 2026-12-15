@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // MCP server (stdio) for AI agents: manages profiles through the Local API and drives the browser through CDP.
-// Uses the official SDK @modelcontextprotocol/server (v2). The MCP client runs `node src/mcp/mcp.mjs` itself; see the README to register it.
+// Uses the official SDK @modelcontextprotocol/server (v2). The MCP client runs `node src/mcp/mcp.mjs` itself; see docs/technical-guide.md to register it.
 //
 // Temp profile: any tool that takes `profile` and gets it left empty by the model uses the temp profile of this MCP session
 // (navigate, start, workflow_run, record_start open one themselves if there is none yet). That is the implicit reading

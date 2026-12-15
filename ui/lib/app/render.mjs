@@ -10,6 +10,7 @@ import { renderWorkflows } from './workflows.mjs';
 import { renderProxies } from './proxies.mjs';
 import { renderCredentials } from './credentials.mjs';
 import { renderEngines } from './engines.mjs';
+import { renderMcpBanner } from './mcp.mjs';
 
 // -----------------------------------------------------------------------------
 // Redraw
@@ -19,7 +20,8 @@ export function render() {
   renderSidebar();
   renderBanner();
   renderEngineBanner();
-  for (const key of ['profiles', 'sessions', 'proxies', 'credentials', 'workflows', 'engines', 'gallery']) {
+  renderMcpBanner();
+  for (const key of ['profiles', 'sessions', 'proxies', 'credentials', 'workflows', 'engines']) {
     document.getElementById(`view-${key}`).classList.toggle('hidden', state.nav !== key);
   }
 

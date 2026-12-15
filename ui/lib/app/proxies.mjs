@@ -3,7 +3,7 @@ import { html, mount } from '../html.mjs';
 import { Button, EmptyState, Field, IconButton, MetaRow, PageHeader, Pill, showToast } from '../components.mjs';
 import { t } from '../i18n.mjs';
 import * as api from '../api.mjs';
-import { state } from './state.mjs';
+import { state, nameOf } from './state.mjs';
 import { pageOf, typingIn, ListSearch, Pager, NoMatch } from './listing.mjs';
 import { openConfirm, closeModal, showModal } from './modal.mjs';
 import { profileDraft, openModal } from './profile-form.mjs';
@@ -67,7 +67,7 @@ export function ProxyCard(px) {
     <div class="flex flex-wrap items-center gap-1.5">
       <span class="text-xs text-ink-3">${t('Used by:')}</span>
       ${px.usedBy.length
-        ? px.usedBy.map((pid) => Pill({ label: pid, tone: 'neutral', class: 'font-mono' }))
+        ? px.usedBy.map((pid) => Pill({ label: nameOf(pid), tone: 'neutral' }))
         : html`<span class="text-xs text-ink-3">${t('not set')}</span>`}
     </div>
 
@@ -130,7 +130,7 @@ export function renderProxies() {
     );
   }
 
-  const r = pageOf('proxies', state.proxies, (px) => [px.id, px.name, px.endpoint, px.note, px.testSummary, px.usedBy]);
+  const r = pageOf('proxies', state.proxies, (px) => [px.id, px.name, px.endpoint, px.note, px.testSummary, px.usedBy.map(nameOf)]);
   mount(
     '#proxiesList',
     html`${r.items.length
@@ -307,7 +307,7 @@ export function openProxyDeleteConfirm(id) {
       body: html`<div class="space-y-2.5">
         <div class="pill-warn rounded-tile px-3.5 py-3 text-sm">${t('Go to Profiles, open each profile below and pick another proxy (or none), then come back and delete.')}</div>
         <div class="flex flex-wrap gap-1.5">
-          ${px.usedBy.map((pid) => Pill({ label: pid, tone: 'neutral', class: 'font-mono' }))}
+          ${px.usedBy.map((pid) => Pill({ label: nameOf(pid), tone: 'neutral' }))}
         </div>
       </div>`,
       footer: Button({ label: t('Close'), variant: 'secondary', attrs: { 'data-action': 'close-modal' } }),

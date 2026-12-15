@@ -3,6 +3,7 @@ import { showToast } from '../components.mjs';
 import * as api from '../api.mjs';
 import { state, live } from './state.mjs';
 import { loadEngines, setEngines } from './sidebar.mjs';
+import { loadMcp } from './mcp.mjs';
 import { render } from './render.mjs';
 
 // -----------------------------------------------------------------------------
@@ -38,7 +39,10 @@ export function connect() {
       retryMs = RETRY_MIN_MS; // once the stream is back, backoff resets to its first value
       stopPolling();
       // Engine status is not part of the stream's first frame: read it once per (re)connect, then follow the events.
-      if (reason === 'hello') loadEngines();
+      if (reason === 'hello') {
+        loadEngines();
+        loadMcp();
+      }
       render();
       // The proxy store arrives in the separate `proxies` event just below, not here.
       void reason;

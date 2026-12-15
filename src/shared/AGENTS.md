@@ -18,6 +18,6 @@ The repo rules are in the root `AGENTS.md`; this file only adds what is true for
 
 ## When you change this folder
 
-- System requirements or OS behavior: the Requirements table in both READMEs, and
+- System requirements or OS behavior: the Requirements table in `docs/technical-guide.md`, and
   `.agents/skills/outis/references/troubleshooting.md` if an error message changes.
 - Tests: `platform.test.mjs`, `filecrypt.test.mjs`, `version.test.mjs`.

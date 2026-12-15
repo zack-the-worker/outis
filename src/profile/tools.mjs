@@ -1,6 +1,6 @@
 // MCP tools that list, open and close profiles: outis_list_profiles, outis_start_profile, outis_stop_profile.
 // Tool descriptions and errors go straight into the model's context: short, correct, in English, and a reminder that
-// page content is untrusted. A new or renamed tool also goes in the README tool table and .agents/skills/outis/SKILL.md.
+// page content is untrusted. A new or renamed tool also goes in the tool table in docs/technical-guide.md and .agents/skills/outis/SKILL.md.
 import * as z from 'zod/v4';
 import { ToolError } from '../browser/browser.mjs';
 import { profile, READS_LOCAL, LIFECYCLE } from '../mcp/kit.mjs';
@@ -13,7 +13,7 @@ export function registerProfileTools(tool) {
     {
       title: 'List browser profiles',
       description:
-        'List all browser profiles with their status (stopped, starting, running, stopping), proxy (password hidden), timezone, locale and size on disk. Use this first to find profile ids.',
+        'List all browser profiles: id, name when it differs from the id, status (stopped, starting, running, stopping), proxy (password hidden), timezone, locale and size on disk. Use this first to find profile ids.',
       inputSchema: z.strictObject({}),
       annotations: READS_LOCAL,
     },

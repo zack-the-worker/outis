@@ -10,7 +10,7 @@
 
 - [ ] `npm run test:coverage` passes (all tests plus the coverage floor CI enforces)
 - [ ] Behaviour changes come with tests; bug fixes start with a test that reproduces the bug
-- [ ] Docs updated in the same PR where relevant: `README.md`, `README.vi.md`, `.agents/skills/outis/`, `docs/` (see `AGENTS.md`)
+- [ ] Docs updated in the same PR where relevant: `README.md` and `README.vi.md`, `docs/technical-guide.md`, `.agents/skills/outis/`, `docs/` (see `AGENTS.md`)
 - [ ] UI strings have both Vietnamese and English in `ui/lib/i18n.mjs`
 - [ ] No secrets, tokens, real proxy URLs or personal data in code, tests or docs
 - [ ] I agree that this contribution is licensed under the MIT License

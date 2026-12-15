@@ -40,18 +40,26 @@ export function renderSidebar() {
   const version = document.querySelector('#appVersion');
   if (version) version.textContent = api.appVersion() ?? '';
 
-  // Button that installs MCP + the Outis skill for AI apps. Placed above the theme picker: it is a one-time job when Outis is first installed, so it
-  // sits at the foot of the sidebar next to the general settings instead of taking a navigation item.
+  // Button that installs MCP + the Outis skill for AI apps, above the theme picker. It is the accent button until an AI
+  // app has both (the banner asks for it too), and then steps back; a dot says an installed copy is out of date.
+  const level = api.mcpSetup(state.mcp)?.level;
+  const todo = level === 'missing' || level === 'skill';
   mount(
     '#mcpInstall',
-    Button({
-      label: t('MCP & Skill'),
-      icon: 'plug-zap',
-      variant: 'secondary',
-      size: 'sm',
-      class: 'w-full justify-center',
-      attrs: { 'data-action': 'mcp-open', title: t('Let Claude, ChatGPT (Codex), Gemini, Cursor... drive Outis over MCP, with the skill that teaches them how') },
-    }),
+    html`<div class="relative">
+      ${Button({
+        label: todo ? t('Install MCP & Skill') : t('MCP & Skill'),
+        icon: 'plug-zap',
+        variant: todo ? 'primary' : 'secondary',
+        size: 'sm',
+        class: 'w-full justify-center',
+        attrs: {
+          'data-action': 'mcp-open',
+          title: level === 'update' ? t('An update for MCP & Skill is available') : t('Let Claude, ChatGPT (Codex), Gemini, Cursor... drive Outis over MCP, with the skill that teaches them how'),
+        },
+      })}
+      ${level === 'update' ? html`<span class="absolute top-0 right-1 w-2 h-2 rounded-full bg-warn-soft-ink" aria-hidden="true"></span>` : null}
+    </div>`,
   );
 
   // The Light/Dark pair says outright which mode is active, replacing a toggle that makes you read the label and infer the opposite.

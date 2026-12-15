@@ -42,5 +42,5 @@ Reads pages and acts on them over CDP in an already-open profile, with the brows
 
 ## When you change this folder
 
-- An MCP tool in `tools.mjs`: the tool table and tool count in both READMEs, `.agents/skills/outis/SKILL.md`, `src/mcp/mcp.test.mjs`.
+- An MCP tool in `tools.mjs`: the tool table and tool count in `docs/technical-guide.md`, `.agents/skills/outis/SKILL.md`, `src/mcp/mcp.test.mjs`.
 - Tests: `browser.test.mjs` (with fake CDP), `apiguard.test.mjs`, `reader.test.mjs`. Real-browser behavior: `npm run e2e:tools`.

@@ -2,7 +2,7 @@
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomBytes, randomInt } from 'node:crypto';
-import { DATA_ROOT, hostPlatform, normalizeConf, assertConsistent, engineIdOf, engineStore, externalDefaultPlatform } from './config.mjs';
+import { DATA_ROOT, hostPlatform, normalizeConf, assertConsistent, engineIdOf, engineStore, externalDefaultPlatform, visible } from './config.mjs';
 import { FP_ENGINE } from '../engine/engines.mjs';
 import { fieldsOf } from '../engine/external.mjs';
 
@@ -16,7 +16,7 @@ import { fieldsOf } from '../engine/external.mjs';
 // both use the name), and the "tmp-" prefix is forbidden for regular profiles (the Local API blocks it at creation) so they never clash.
 export const TEMP_ROOT = join(DATA_ROOT, 'temp');
 export const isTempName = (name) => typeof name === 'string' && /^tmp-[0-9a-f]{8}$/.test(name);
-export const isReservedName = (name) => typeof name === 'string' && /^tmp-/i.test(name);
+export const isReservedName = (name) => typeof name === 'string' && /^tmp-/i.test(visible(name));
 export const newTempName = () => `tmp-${randomBytes(4).toString('hex')}`;
 export const tempDir = (name) => join(TEMP_ROOT, name);
 
@@ -38,14 +38,14 @@ export const HOST_PLATFORM = hostPlatform(process.platform);
 
 /**
  * Config for a temporary profile: accepts the fields that make sense for one-off use and draws the
- * rest at random. It does not accept `compress` (the directory is deleted, not compressed), `credentials` (credentials
+ * rest at random. It does not accept `name` (its id is all it has), `compress` (the directory is deleted, not compressed), `credentials` (credentials
  * are assigned to persistent profiles) or `reopenLast` (there is no later launch to reopen). Calling it again on its own result returns the same thing, so the layer above can build
  * it first for display and then pass it down to startTempProfile.
  * `rand(min, max)` returns an integer in [min, max); injected for tests.
  */
 export function tempConf(input = {}, { rand = randomInt, engines = engineStore } = {}) {
   const { windowSize, ...rest } = input ?? {};
-  for (const k of ['compress', 'credentials', 'reopenLast']) {
+  for (const k of ['name', 'compress', 'credentials', 'reopenLast']) {
     if (rest[k] != null) throw new Error(`A temporary profile does not accept "${k}"`);
   }
   const conf = normalizeConf(rest, { engines });

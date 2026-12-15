@@ -52,7 +52,7 @@ async function call(method, path, body) {
   return data;
 }
 
-export const listProfiles = () => call('GET', '/profiles').then((d) => d.profiles.map(toView));
+export const listProfiles = () => call('GET', '/profiles').then((d) => toViews(d.profiles));
 export const getProfile = (id) => call('GET', `/profiles/${encodeURIComponent(id)}`).then(toView);
 export const createProfile = (body) => call('POST', '/profiles', body).then(toView);
 export const patchProfile = (id, body) => call('PATCH', `/profiles/${encodeURIComponent(id)}`, body).then(toView);
@@ -138,7 +138,7 @@ export function openProfileStream({ onProfiles, onProxies, onCredentials, onEngi
             try {
               // `reason` says why the server pushed ('start', 'proxy', 'tick'...).
               const d = JSON.parse(/^data: *(.*)$/m.exec(block)[1]);
-              onProfiles?.(d.profiles.map(toView), d.reason ?? null);
+              onProfiles?.(toViews(d.profiles), d.reason ?? null);
             } catch {}
           } else if (/^event: *proxies$/m.test(block)) {
             // The proxy store travels in its OWN event, and only when the store changes. It almost never
@@ -360,6 +360,35 @@ export const vaultAction = (action, body = {}) => call('POST', `/vault/${action}
 
 // Install Outis MCP into AI apps (Claude, Codex, Gemini, Cursor...). The server writes each client's
 // config file; the page only chooses the client by id.
+// Skill states where the skill lives in a folder Outis writes (not uploaded, not unsupported).
+export const SKILL_ON_DISK = new Set(['installed', 'outdated', 'absent']);
+
+/** One state for an app: MCP installed but the skill missing or old still needs an update. */
+export function mcpRowState(c) {
+  const sk = c.skill?.state;
+  return c.state === 'installed' && SKILL_ON_DISK.has(sk) && sk !== 'installed' ? 'outdated' : c.state;
+}
+
+/**
+ * Whether Outis is connected to an AI app, from GET /mcp-clients. Without the MCP server and the skill no AI can use
+ * Outis, and nothing else in the UI says so, so the page keeps asking until ONE app has both. `level`:
+ *   missing  no app has it (`apps` = the ones found on this computer)
+ *   skill    MCP is in, but none of those apps (`apps`) has the skill
+ *   update   set up, but `apps` hold an older copy or one that points at another Outis
+ *   ok       nothing to say
+ * null = not loaded yet.
+ */
+export function mcpSetup(d) {
+  if (!d) return null;
+  const names = (list) => list.map((c) => c.name);
+  const has = d.clients.filter((c) => c.state === 'installed' || c.state === 'outdated');
+  if (has.length && has.every((c) => c.skill?.state === 'absent')) return { level: 'skill', apps: names(has) };
+  // `seen`: an AI app has already called Outis, so one was set up by hand where Outis cannot look.
+  if (!has.length && !d.seen) return { level: 'missing', apps: names(d.clients.filter((c) => c.detected)) };
+  const old = has.filter((c) => mcpRowState(c) === 'outdated');
+  return old.length ? { level: 'update', apps: names(old) } : { level: 'ok', apps: [] };
+}
+
 export const listMcpClients = () => call('GET', '/mcp-clients');
 export const installMcpClient = (id) => call('POST', `/mcp-clients/${encodeURIComponent(id)}/install`);
 export const uninstallMcpClient = (id) => call('DELETE', `/mcp-clients/${encodeURIComponent(id)}`);
@@ -405,9 +434,13 @@ export const LOGIN_STATUS = {
 // changes only this file needs editing.
 // -----------------------------------------------------------------------------
 
-const initialsOf = (id) => {
-  const words = id.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  const take = words.length >= 2 ? words[0][0] + words[1][0] : id.slice(0, 2);
+const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+const initialsOf = (name) => {
+  // By what a person sees as one character: an emoji or a flag is several code points. The joiners and marks that hold
+  // them together must not split a word either.
+  const letters = (s) => [...GRAPHEMES.segment(s)].map((g) => g.segment);
+  const words = name.split(/[^\p{L}\p{N}\p{S}\p{M}\u200D\u{E0020}-\u{E007F}]+/u).filter(Boolean).map(letters);
+  const take = words.length >= 2 ? words[0][0] + words[1][0] : letters(name).slice(0, 2).join('');
   return take.toUpperCase();
 };
 
@@ -516,8 +549,15 @@ export function proxyIssue(s) {
   };
 }
 
+/** Every profile in the order people look for them: by name ("shop 2" before "shop 10"), temporary ones last. */
+const toViews = (profiles) =>
+  profiles
+    .map(toView)
+    .sort((a, b) => !!a.temporary - !!b.temporary || a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
 export function toView(p) {
   const s = p.session;
+  const name = p.name ?? p.id;
   const country = s?.country ?? regionOf(s?.locale ?? p.locale);
   // Two ways out, one display cell: the profile's own proxy (`proxy`) or a proxy
   // taken from the store (`proxyRef`, with the password already masked by the server). Reading only `proxy`
@@ -532,8 +572,8 @@ export function toView(p) {
 
   return {
     ...p,
-    initials: initialsOf(p.id),
-    name: p.id,
+    initials: initialsOf(name),
+    name,
     proxyCountry: country ?? '??',
     proxyUrl: route,
     proxyMissing: mat,

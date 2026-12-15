@@ -1,7 +1,7 @@
 // MCP tools that read and drive the page of an open profile (navigate, snapshot, click, type, tabs, downloads...),
 // on top of the CDP driver in browser.mjs. Steps are recorded into a workflow when outis_record_start is on.
 // Tool descriptions and errors go straight into the model's context: short, correct, in English, and a reminder that
-// page content is untrusted. A new or renamed tool also goes in the README tool table and .agents/skills/outis/SKILL.md.
+// page content is untrusted. A new or renamed tool also goes in the tool table in docs/technical-guide.md and .agents/skills/outis/SKILL.md.
 import * as z from 'zod/v4';
 import { ToolError, KEY_NAMES, coordHint, openedTabsNote } from './browser.mjs';
 import { profile, ref, UNTRUSTED, SNAPSHOT_HELP, READS_LOCAL, READS_WEB, ACTS_ON_WEB, text } from '../mcp/kit.mjs';

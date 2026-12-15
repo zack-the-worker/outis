@@ -18,6 +18,6 @@ The repo rules are in the root `AGENTS.md`; this file only adds what is true for
 
 ## When you change this folder
 
-- A route: the route table in the header of `src/api/api.mjs`, both READMEs,
+- A route: the route table in the header of `src/api/api.mjs`, `docs/technical-guide.md`,
   `.agents/skills/outis/references/local-api.md`.
 - Tests: `proxies.test.mjs`; the route behavior is tested in `src/api/api.test.mjs`.

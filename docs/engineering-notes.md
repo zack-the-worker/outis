@@ -2,7 +2,7 @@
 
 > Internal document: design decisions, measurements and lessons learned while building Outis, kept so contributors
 > understand *why* the code is written the way it is. The user guide is in [README.md](../README.md) /
-> [README.vi.md](../README.vi.md). Dates and figures are as of the time they were measured; they do not update
+> [README.vi.md](../README.vi.md), the technical reference in [technical-guide.md](technical-guide.md). Dates and figures are as of the time they were measured; they do not update
 > themselves when the code changes.
 
 ## Goals
@@ -941,8 +941,6 @@ written without `t()` at all).
 A missing translation breaks nothing at all, so no ordinary test catches it: it only makes the Vietnamese version
 show an English sentence. That is why there is a test that **scans the source**, gathers every string passed to `t()`
 and checks it against the dictionary. Add a new string and forget to translate it and it is red at once.
-
-The **Design system** page is not translated: it is an internal sample sheet, not a screen users touch.
 
 > **A scar:** the bulk string replacement was done with a script, and the script twice ate into the code. Once
 > it treated a `<select>` inside a *comment* as markup and swallowed the code above it; once it changed

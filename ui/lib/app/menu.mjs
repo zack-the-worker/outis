@@ -32,6 +32,7 @@ export function openMenu(anchor, id) {
           ? []
           : [
               { icon: 'sliders-horizontal', label: t('Open settings'), attrs: { 'data-action': 'open-drawer', 'data-id': id } },
+              { icon: 'pencil', label: t('Rename'), attrs: { 'data-action': 'rename', 'data-id': id } },
               {
                 icon: 'copy-plus',
                 label: runningNow || p.archived ? t('Duplicate (close it first)') : t('Duplicate'),

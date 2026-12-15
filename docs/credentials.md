@@ -219,7 +219,7 @@ What remains:
   fills it in; the model never sees the value. When recording a workflow whose typing uses `secret`, the step is saved
   as `{{cred.facebook.password}}`.
 - MCP has no tool that creates, edits or reads credentials. That is done only in the UI, like the proxy store.
-- **Temporary profiles** (`tmp-…`, see the README) never have credentials: they accept no `credentials` field;
+- **Temporary profiles** (`tmp-…`, see the [technical guide](technical-guide.md)) never have credentials: they accept no `credentials` field;
   `type-secret` returns `no_binding` right away, before connecting to the browser; a workflow with `{{cred.…}}` stops
   at that step with the same error. An agent that works without naming a profile defaults to a temporary profile, so a
   task that needs to log in with a saved account has to pick a saved profile.

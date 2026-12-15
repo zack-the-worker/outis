@@ -24,7 +24,7 @@ Outis does:
 - launch a profile with it, with the same isolation and proxy flags as any profile;
 - drive it over CDP like any profile.
 
-The UI, README and API say this plainly where an external engine is registered or chosen.
+The UI, the technical guide and the API say this plainly where an external engine is registered or chosen.
 
 ## Goals and non-goals
 
@@ -176,7 +176,7 @@ browsing agent needs.
 
 ## Docs-only examples
 
-The docs (README and `.agents/skills/outis/references/local-api.md`) carry example records, clearly labeled as
+The docs (`docs/technical-guide.md` and `.agents/skills/outis/references/local-api.md`) carry example records, clearly labeled as
 user-maintained and unverified by Outis. The UI only links to each project's repository (CloakBrowser, ShardBrowser) for
 downloading; nothing else about a specific engine goes into the code or the skill's rules.
 
@@ -201,7 +201,7 @@ browser, which matters if Outis's API is exposed beyond the user's own machine.
 
 ## Licensing
 
-Outis bundles no external engine, downloads none and links to their official sites only. The README states that the
+Outis bundles no external engine, downloads none and links to their official sites only. The technical guide states that the
 user is responsible for complying with each engine's license, with CloakBrowser's restriction on third-party access as
 the example.
 
@@ -235,7 +235,7 @@ Each phase follows the repo's TDD rule (red, green, clean) and ends with `npm ru
 
 - Routes and their tests; MCP `engine` parameter and `src/mcp/mcp.test.mjs`; UI settings section and profile form,
   both languages in `ui/lib/i18n.mjs`, `npm run ui:build`.
-- Docs per Rule 1 of `AGENTS.md`: both READMEs (Features, Configuration, route table, MCP tool table, the
+- Docs per Rule 1 of `AGENTS.md`: `docs/technical-guide.md` (Features, Configuration, route table, MCP tool table, the
   responsibility and licensing notice, the examples), the header of `src/api/api.mjs`, `src/engine/AGENTS.md` and
   `src/profile/AGENTS.md`, `.agents/skills/outis/SKILL.md` and `references/local-api.md`,
   `references/troubleshooting.md` (an external engine that exits early), `docs/engineering-notes.md`, `CHANGELOG.md`
@@ -251,7 +251,7 @@ Each phase follows the repo's TDD rule (red, green, clean) and ends with `npm ru
   `--proxy-server` or make requests of its own (CloakBrowser phones its license server on every launch). Outis does
   not detect this.
 - **Placeholders are Outis's contract.** Renaming or removing one breaks users' records, so they are listed in the
-  README and changed only with a CHANGELOG entry.
+  technical guide and changed only with a CHANGELOG entry.
 
 ## Decided
 

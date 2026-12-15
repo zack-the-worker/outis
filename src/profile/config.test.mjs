@@ -196,3 +196,53 @@ test('a profile that sets no platform keeps the one it announces: an engine edit
   // An engine without {platform} announces nothing Outis chose, so there is nothing to protect.
   assert.deepEqual([...usage.needs('e', { ...rec, args: [] }).platforms], []);
 });
+
+test('a display name can hold spaces and accents, and is cleaned before it is stored', () => {
+  const name = (n) => L.normalizeConf({ name: n }).name;
+  assert.equal(name('Facebook Shop 1'), 'Facebook Shop 1');
+  assert.equal(name('  two   spaces '), 'two spaces', 'stray spaces would make two names look the same');
+  assert.equal(name('ö'), 'ö', 'composed form, so the same text typed two ways compares equal');
+  assert.equal(name('\u{1F98A} fox'), '\u{1F98A} fox');
+  assert.equal(name('x'.repeat(64)).length, 64);
+  // A newline would forge a line in the text outis_list_profiles gives the model; bidi controls disguise a name.
+  for (const bad of ['', '   ', 'a\nb', 'a‮b', '​', 'x'.repeat(65), 7, {}]) {
+    assert.throws(() => L.normalizeConf({ name: bad }), /name must be/, JSON.stringify(bad));
+  }
+});
+
+test('two names that look the same are the same name, and a name must show something', () => {
+  // Pasted text can carry zero-width characters: "Shop" twice in the list would send a person into the wrong accounts.
+  assert.ok(L.sameName('Sh\u200Bop', 'shop'));
+  assert.ok(L.sameName('Sh\u00ADop\u2060', 'Shop'));
+  assert.ok(!L.sameName('Shop', 'Shop 2'));
+  assert.equal(L.cleanName('\u3164'), null, 'a Hangul filler counts as a letter but draws nothing');
+  assert.equal(L.cleanName('\u2800'), null, 'a blank braille cell counts as a symbol but draws nothing');
+  assert.ok(L.sameName('Shop\u28001', 'Shop 1'), 'and looks like a space inside a name');
+  assert.ok(L.isReservedName('\u200Btmp-x') && L.isReservedName('\u2800tmp-x'), 'a name that reads as a temporary profile is one');
+  assert.equal(L.cleanName('\u{1F468}\u200D\u{1F4BB} dev'), '\u{1F468}\u200D\u{1F4BB} dev', 'a joined emoji stays whole');
+});
+
+test('a bad name edited into profiles.json by hand never stops the profile from opening', () => {
+  assert.deepEqual(L.normalizeConf({ name: 'a\nb', locale: 'ja-JP' }, { strict: false }), { locale: 'ja-JP' });
+});
+
+test('a temporary profile takes no name: it is gone when it stops', () => {
+  assert.throws(() => tempConf({ name: 'Shop' }), /does not accept "name"/);
+});
+
+test('idFromName: a plain name is the id itself, any other becomes a safe folder name', () => {
+  assert.equal(L.idFromName('shop-us-01', []), 'shop-us-01', 'callers that always sent a plain name get the id they asked for');
+  assert.equal(L.idFromName('Facebook Shop 1', []), 'facebook-shop-1');
+  assert.equal(L.idFromName('Cửa hàng Đà Nẵng', []), 'cua-hang-da-nang'); // lang-exempt: folding a Vietnamese name
+  assert.equal(L.idFromName('店舗', []), 'profile', 'a script with no Latin letters still gets a folder');
+  assert.equal(L.idFromName('Facebook Shop 1', ['Facebook-Shop-1', 'facebook-shop-1-2']), 'facebook-shop-1-3', 'macOS and Windows folders ignore case');
+  assert.equal(L.idFromName('Tmp one', []), 'profile-tmp-one', '"tmp-" belongs to temporary profiles');
+  assert.ok(L.idFromName('ö' + ' a'.repeat(31), ['o' + '-a'.repeat(31)]).length <= 64);
+  // Windows opens the device instead of a folder with one of these names, whatever the extension.
+  for (const [n, id] of [['C\u00f4n', 'profile-con'], ['AUX', 'profile-aux'], ['com1', 'profile-com1'], ['nul.txt', 'nul-txt']]) assert.equal(L.idFromName(n, []), id);
+  assert.equal(L.idFromName('console', []), 'console');
+  // Windows drops a trailing dot: "Inc." and "Inc" would be one folder, so one set of logins.
+  assert.equal(L.idFromName('Inc.', ['Inc']), 'inc-2');
+  assert.equal(L.idFromName('v1.2', []), 'v1.2');
+  for (const n of ['../../etc', '-x', 'a/b', '. .', '--flag x']) assert.ok(L.isValidName(L.idFromName(n, [])), n);
+});

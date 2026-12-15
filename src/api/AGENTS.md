@@ -28,6 +28,6 @@ push after a change, or `null`. Add the module to the `features` list in `create
 
 ## When you change this folder
 
-- A route: the header table of `api.mjs`, the route table in both READMEs,
+- A route: the header table of `api.mjs`, the route table in `docs/technical-guide.md`,
   `.agents/skills/outis/references/local-api.md`.
 - Tests: `api.test.mjs`.

@@ -46,6 +46,7 @@ const fake = {
   saveConf: (name, conf) => void (store[name] = conf),
   createProfile: async (name, conf, opts = {}) => {
     cloned.push([name, opts.template]);
+    if (opts.template && gate) await gate;
     if (opts.template === 'broken') throw new Error('cp: no space left on device');
     store[name] = conf;
   },
@@ -183,13 +184,68 @@ test('create profile: valid, duplicate name, bad name, bad config', async () => 
   assert.equal(made.status, 201);
   assert.deepEqual(store['shop-us-01'], { timezone: 'America/New_York', locale: 'en-US' });
   assert.equal((await call('POST', '/profiles', { name: 'p1' })).status, 409);
-  for (const name of ['..', '-x', 'a b', '', 7]) {
+  for (const name of ['', '   ', 'a\nb', 'x'.repeat(65), 7]) {
     assert.equal((await call('POST', '/profiles', { name })).body.error?.code, 'invalid_name', String(name));
   }
   for (const bad of [{ proxy: 'ftp://h:1' }, { timezone: 'Nope/Zone' }, { locale: '(x)' }, { engine: 'nope' }, { engine: 'chrome' }, { compress: 'yes' }, { unknown: 1 }]) {
     assert.equal((await call('POST', '/profiles', { name: 'fresh', ...bad })).body.error?.code, 'invalid_config');
   }
   assert.equal(store.fresh, undefined);
+});
+
+test('create profile: a name with spaces gets its own safe id and is returned as the name', async () => {
+  const made = await call('POST', '/profiles', { name: ' Facebook  Shop 1 ', locale: 'en-US' });
+  assert.equal(made.status, 201);
+  assert.deepEqual([made.body.id, made.body.name], ['facebook-shop-1', 'Facebook Shop 1']);
+  assert.deepEqual(store['facebook-shop-1'], { name: 'Facebook Shop 1', locale: 'en-US' });
+  assert.equal((await call('GET', '/profiles/p1')).body.name, 'p1', 'a profile that was never named shows its id');
+  // Two names that differ only in case are one folder on macOS, and one profile to a person.
+  assert.deepEqual([(await call('POST', '/profiles', { name: 'facebook shop 1' })).body.error.code, (await call('POST', '/profiles', { name: 'P1' })).body.error.code], ['exists', 'exists']);
+  assert.equal((await call('POST', '/profiles', { name: 'Tmp-x y' })).body.error.code, 'invalid_name');
+});
+
+test('create profile: a name is taken while its profile is still being cloned', async () => {
+  // A clone takes seconds, and the name reaches profiles.json only at its end: a second press must not make a twin.
+  let open;
+  gate = new Promise((r) => (open = r));
+  const first = call('POST', '/profiles', { name: 'Shop US 01', template: 'p1' });
+  while (!cloned.length) await new Promise((r) => setTimeout(r, 5));
+  const second = await call('POST', '/profiles', { name: 'shop us 01' });
+  const renamed = await call('PATCH', '/profiles/p1', { name: 'Shop US 01' });
+  const other = await call('POST', '/profiles', { name: 'Shop US-01' });
+  open();
+  assert.equal((await first).body.id, 'shop-us-01');
+  assert.deepEqual([second.status, renamed.status], [409, 409]);
+  assert.equal(other.body.id, 'shop-us-01-2', 'another name never lands in the folder being written');
+  gate = null;
+  store.broken = {};
+  assert.equal((await call('POST', '/profiles', { name: 'Shop X 1', template: 'broken' })).status, 500);
+  assert.equal((await call('POST', '/profiles', { name: 'Shop X 1' })).status, 201, 'a failed clone frees the name');
+});
+
+test('rename: only the name changes; the id, settings and running session stay', async () => {
+  await call('POST', '/profiles/p2/start');
+  const r = await call('PATCH', '/profiles/p2', { name: 'Shop US' });
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.body.id, r.body.name, r.body.status], ['p2', 'Shop US', 'running'], 'a running profile can be renamed');
+  assert.deepEqual(store.p2, { proxy: 'socks5://alice:s3cret@proxy.example:1080', timezone: 'auto', name: 'Shop US' });
+  assert.equal((await call('PATCH', '/profiles/p2', { name: 'shop us' })).body.name, 'shop us', 'changing only the case of its own name is fine');
+
+  // A name or an id that belongs to another profile would send the user, or an agent, into the wrong accounts.
+  assert.deepEqual([(await call('PATCH', '/profiles/p1', { name: 'SHOP US' })).status, (await call('PATCH', '/profiles/p1', { name: 'P2' })).status], [409, 409]);
+  const taken = await call('POST', '/profiles', { name: 'p2' });
+  assert.equal(taken.status, 409);
+  assert.match(taken.body.error.message, /"p2" is the id of the profile named "shop us"/, 'says why a name nobody sees is taken');
+  assert.deepEqual(store.p1, {}, 'a refused rename changes nothing');
+
+  for (const name of ['', 'a\nb', 7, 'tmp-x']) assert.equal((await call('PATCH', '/profiles/p1', { name })).body.error?.code, 'invalid_name', String(name));
+  for (const back of [null, 'p2']) {
+    await call('PATCH', '/profiles/p2', { name: 'Shop US' });
+    assert.equal((await call('PATCH', '/profiles/p2', { name: back })).body.name, 'p2', 'null or the id goes back to the id');
+    assert.equal('name' in store.p2, false);
+  }
+  const { id } = (await call('POST', '/temp-profiles', {})).body;
+  assert.equal((await call('PATCH', `/profiles/${id}`, { name: 'x' })).status, 409);
 });
 
 test('body must be a JSON object', async () => {
@@ -1582,6 +1638,16 @@ test('install MCP into AI apps: list, install, remove, errors', async () => {
   assert.equal((await call('POST', '/mcp-clients/missing/install')).status, 404);
   assert.equal((await call('POST', '/mcp-clients/other/install')).status, 409);
   assert.equal((await call('GET', '/mcp-clients', null, { authorization: '' })).status, 401);
+});
+
+test('an MCP client that used Outis is remembered, so the app stops asking to install it', async () => {
+  // An app set up by hand (Cline, Zed...) has no config file Outis can read: its calls are the only sign.
+  assert.equal((await call('GET', '/mcp-clients')).body.seen, false);
+  await call('GET', '/profiles', null, { 'x-outis-client': 'mcp', authorization: 'Bearer wrong' });
+  assert.equal((await call('GET', '/mcp-clients')).body.seen, false, 'a caller without the token leaves no trace');
+  await call('GET', '/profiles', null, { 'x-outis-client': 'mcp' });
+  assert.equal((await call('GET', '/mcp-clients')).body.seen, true);
+  assert.ok(existsSync(join(dataRoot, '.mcp-seen')), 'kept on disk: the desktop app restarts on another port every time');
 });
 
 test('the MCP & Skill button also installs the Outis skill; Claude Desktop gets a zip to upload', async () => {

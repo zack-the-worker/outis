@@ -62,8 +62,9 @@ read when working in this repository. Each feature folder under `src/` also has 
 does, where to start and which docs to update; read it before changing that folder.
 
 1. **Code and docs change together.** If you add or change an MCP tool, a Local API route, a workflow op, profile
-   configuration or credential behaviour, update the matching docs in the same pull request: `README.md`,
-   `README.vi.md`, `.agents/skills/outis/` and the relevant file in `docs/`. Out-of-date tool descriptions and skills
+   configuration or credential behaviour, update the matching docs in the same pull request:
+   `docs/technical-guide.md`, `.agents/skills/outis/` and the relevant file in `docs/`. `README.md` and `README.vi.md`
+   are the guide for non-technical users: update both when installing, the first steps or what a user sees changes. Out-of-date tool descriptions and skills
    make agents behave wrongly.
 2. **Test-driven development.** Write the test first and watch it fail for the right reason, then write the code
    that makes it pass, then refactor with the whole suite green. A bug fix starts with a test that reproduces it.

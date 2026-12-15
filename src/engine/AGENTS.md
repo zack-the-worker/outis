@@ -28,9 +28,9 @@ path, which Outis launches but never installs (design: `docs/multi-engine.md`). 
 
 ## When you change this folder
 
-- A new pinned build or a changed install flow: `CHANGELOG.md`, both READMEs (Requirements), and
+- A new pinned build or a changed install flow: `CHANGELOG.md`, `docs/technical-guide.md` (Requirements), and
   `.agents/skills/outis/references/troubleshooting.md` if the error messages change.
-- A route: the route table in the header of `src/api/api.mjs`, both READMEs, `.agents/skills/outis/references/local-api.md`.
-- External engine rules (placeholders, owned flags, record fields): the External engines section of both READMEs,
+- A route: the route table in the header of `src/api/api.mjs`, `docs/technical-guide.md`, `.agents/skills/outis/references/local-api.md`.
+- External engine rules (placeholders, owned flags, record fields): the External engines section of `docs/technical-guide.md`,
   `.agents/skills/outis/references/local-api.md`, `docs/multi-engine.md`, and the Engines view in `ui/lib/app/engines.mjs`.
 - Tests: `engines.test.mjs` (with a fake `fetch`), `external.test.mjs`.
