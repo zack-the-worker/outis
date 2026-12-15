@@ -8,10 +8,9 @@
 // GET /profiles as before so the UI does not freeze; see app/stream.mjs.
 // =============================================================================
 import { setTheme, restoreTheme, showToast } from './components.mjs';
-import { renderGallery } from './gallery.mjs';
 import { setLang, t } from './i18n.mjs';
 import * as api from './api.mjs';
-import { state, ensureProxiesView, byId, live } from './app/state.mjs';
+import { state, ensureProxiesView, byId, nameOf, live } from './app/state.mjs';
 import { connect, refresh, run } from './app/stream.mjs';
 import { installEngine, loadEngines } from './app/sidebar.mjs';
 import { renderProfilesGrid, renderSessions } from './app/profiles.mjs';
@@ -19,17 +18,18 @@ import { renderDrawer, openDrawer, closeDrawer, saveDrawer } from './app/drawer.
 import { pendingConfirm, closeModal } from './app/modal.mjs';
 import { openDeleteConfirm, openResetFpConfirm, runNetcheck, profileDraft, readProfileForm, openModal, createProfile } from './app/profile-form.mjs';
 import { openMenu, closeMenu } from './app/menu.mjs';
+import { openRename, saveRename } from './app/rename.mjs';
 import { loadWorkflows, renderWorkflows, openWorkflowSteps, openWorkflowRun, runWorkflowNow, openWorkflowDeleteConfirm } from './app/workflows.mjs';
 import { loadProxies, renderProxies, openProxyForm, saveProxy, testProxyNow, openProxyDeleteConfirm } from './app/proxies.mjs';
 import { ensureEnginesView, openEngineForm, saveEngine, openEngineDeleteConfirm } from './app/engines.mjs';
 import { ensureCredentialsView, loadCredentials, vaultOf, totpCache, renderCredentials, vaultDo, vaultSetup, vaultUnlock, openVaultSettings, vaultSettingsAction, vaultImport, openCredentialForm, cfAction, setCfKind, saveCredential, openCredentialDelete, openReveal, revealGo, openTotpTool, totpPreviewGo } from './app/credentials.mjs';
-import { openMcpInstall, mcpAction, mcpSkillZip, copyText } from './app/mcp.mjs';
+import { loadMcp, openMcpInstall, mcpAction, mcpSkillZip, copyText } from './app/mcp.mjs';
 import { render } from './app/render.mjs';
 
 // Entry point of the UI page: the page-wide event listeners and the start-up calls. Everything else lives in app/:
 // state.mjs · stream.mjs (SSE + polling) · render.mjs · listing.mjs (search, paging) · modal.mjs · sidebar.mjs ·
 // profiles.mjs (Profiles, Sessions) · drawer.mjs (edit a profile) · profile-form.mjs (create, delete, network check) ·
-// menu.mjs · workflows.mjs · proxies.mjs · credentials.mjs · mcp.mjs (install MCP + skill into AI apps).
+// rename.mjs · menu.mjs · workflows.mjs · proxies.mjs · credentials.mjs · mcp.mjs (install MCP + skill into AI apps).
 
 // -----------------------------------------------------------------------------
 // Events: one listener for the whole page, components only set data-action
@@ -41,7 +41,6 @@ document.addEventListener('click', (e) => {
     state.nav = nav.dataset.nav;
     closeDrawer();
     closeMenu();
-    if (state.nav === 'gallery') renderGallery();
     if (state.nav === 'workflows') loadWorkflows();
     if (state.nav === 'proxies' && state.proxies === null) loadProxies();
     if (state.nav === 'credentials') loadCredentials();
@@ -78,8 +77,8 @@ document.addEventListener('click', (e) => {
       const stopping = p.status === 'running' || p.status === 'stopping';
       return run(id, async () => {
         await (stopping ? api.stopProfile(id) : api.startProfile(id));
-        if (stopping && p.temporary) showToast(t('Closed and deleted temporary profile {0}', id), 'neutral');
-        else showToast(stopping ? t('Closed {0}', id) : t('Started {0}', id), stopping ? 'neutral' : 'running');
+        if (stopping && p.temporary) showToast(t('Closed and deleted temporary profile {0}', nameOf(id)), 'neutral');
+        else showToast(stopping ? t('Closed {0}', nameOf(id)) : t('Started {0}', nameOf(id)), stopping ? 'neutral' : 'running');
       });
     }
 
@@ -109,7 +108,7 @@ document.addEventListener('click', (e) => {
       // thing and do another: Chrome would still go through the store's proxy.
       return run(id, async () => {
         await api.patchProfile(id, { proxy: null, proxyId: null });
-        showToast(t('{0}: proxy removed', id), 'warn');
+        showToast(t('{0}: proxy removed', nameOf(id)), 'warn');
         closeDrawer();
       });
 
@@ -118,6 +117,11 @@ document.addEventListener('click', (e) => {
       return openMenu(el, id);
     case 'duplicate':
       return openModal(id);
+    case 'rename':
+      closeMenu();
+      return openRename(id);
+    case 'rename-save':
+      return saveRename();
     case 'delete':
       closeMenu();
       return openDeleteConfirm(id);
@@ -135,14 +139,14 @@ document.addEventListener('click', (e) => {
       closeMenu();
       return run(id, async () => {
         await api.reopenProfile(id, false);
-        showToast(t('Reopened {0} with a window', id), 'running');
+        showToast(t('Reopened {0} with a window', nameOf(id)), 'running');
       });
     case 'toggle-freeze': {
       const p = byId(id);
       const on = !p?.session?.frozen;
       return run(id, async () => {
         await api.freezeProfile(id, on);
-        showToast(t('{0}: {1}', id, on ? t('frozen') : t('resumed')), on ? 'warn' : 'running');
+        showToast(t('{0}: {1}', nameOf(id), on ? t('frozen') : t('resumed')), on ? 'warn' : 'running');
       });
     }
 
@@ -322,9 +326,6 @@ document.addEventListener('click', (e) => {
         () => showToast(t('The browser refused to copy'), 'error'),
       );
       return;
-
-    case 'demo-toast':
-      return showToast(t('Example toast'), tone ?? 'running');
   }
 });
 
@@ -370,6 +371,9 @@ document.addEventListener('keydown', (e) => {
     if (which === 'new-profile') {
       e.preventDefault();
       createProfile();
+    } else if (which === 'rename-profile') {
+      e.preventDefault();
+      saveRename();
     } else if (which === 'proxy-form') {
       e.preventDefault();
       saveProxy();
@@ -391,6 +395,12 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     vaultOf()?.state === 'locked' ? vaultUnlock() : vaultSetup();
   }
+});
+
+// MCP may be installed outside this page (by hand, or by the AI app itself from the prompt): look again when the user
+// comes back, so the reminder does not outlive its reason.
+window.addEventListener('focus', () => {
+  if (state.mcp && api.mcpSetup(state.mcp).level !== 'ok') loadMcp();
 });
 
 restoreTheme();

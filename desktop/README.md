@@ -106,7 +106,7 @@ for a fork that has one:
 - **The macOS app is not signed or notarized, by decision.** Gatekeeper blocks the first launch: the user opens the app
   once, then clicks **Open Anyway** under System Settings → Privacy & Security, or runs
   `xattr -dr com.apple.quarantine /Applications/Outis.app` when macOS calls it damaged (steps in the README, section
-  Desktop app). The Windows installers are unsigned until the Windows secrets are set, and SmartScreen warns.
+  On a Mac). The Windows installers are unsigned until the Windows secrets are set, and SmartScreen warns.
 - **Only the macOS build has been run.** The Windows and Linux builds come from the release workflow and have not been
   launched on a real machine yet. macOS builds are Apple Silicon only; an Intel build needs its own runner.
 - **No auto-update.**

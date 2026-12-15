@@ -28,6 +28,9 @@ const {
   proxyIssue,
   engineBanner,
   versionLabel,
+  mcpSetup,
+  mcpRowState,
+  listProfiles,
 } = await import('./api.mjs');
 
 const s = (recent, recentOk, last = 'ads.example:443 -> upstream refused: HTTP/1.1 503 Service Unavailable') => ({
@@ -260,6 +263,43 @@ test('freezable comes from the server and defaults to true for an older server t
   assert.equal(toView({ ...HS, status: 'running', session: { wsUrl: 'ws://127.0.0.1:1/x' } }).freezable, true);
 });
 
+test('the card shows the display name; a server that sends none falls back to the id', () => {
+  const v = toView({ ...HS, id: 'facebook-shop-1', name: 'Facebook Shop 1' });
+  assert.deepEqual([v.id, v.name, v.initials], ['facebook-shop-1', 'Facebook Shop 1', 'FS']);
+  assert.equal(toView(HS).name, 'p4');
+  assert.equal(toView({ ...HS, name: '\u{1F98A} fox' }).initials, '\u{1F98A}F', 'an emoji is not cut in half');
+});
+
+test('profiles are listed by the name people see, temporary ones last', async () => {
+  // The server sorts by id, which after a rename is an order nobody can follow.
+  const rows = [{ id: 'a', name: 'Zed' }, { id: 'tmp-1', name: 'tmp-1', temporary: true }, { id: 'b', name: 'shop 10' }, { id: 'c', name: 'Shop 2' }];
+  globalThis.fetch = async () => new Response(JSON.stringify({ profiles: rows.map((r) => ({ ...HS, ...r })) }));
+  assert.deepEqual((await listProfiles()).map((p) => p.name), ['Shop 2', 'shop 10', 'Zed', 'tmp-1']);
+});
+
+const app = (name, state, skill = 'absent', detected = false) => ({ id: name, name, state, detected, skill: { state: skill } });
+
+test('mcpSetup: asks for MCP & Skill only until one AI app has both', () => {
+  const level = (clients, seen = false) => mcpSetup({ clients, seen })?.level ?? null;
+  assert.equal(mcpSetup(null), null, 'not loaded yet: no flash of a reminder that then disappears');
+  const fresh = [app('Claude Code', 'absent', 'absent', true), app('Cursor', 'absent'), app('other', 'manual', 'unsupported')];
+  assert.deepEqual(mcpSetup({ clients: fresh, seen: false }), { level: 'missing', apps: ['Claude Code'] }, 'names the apps found on this computer');
+  assert.equal(level(fresh, true), 'ok', 'an app set up by hand has already used Outis');
+  assert.equal(level([app('Claude Code', 'installed', 'installed'), ...fresh]), 'ok', 'one app is enough');
+  assert.equal(level([app('LM Studio', 'installed', 'unsupported')]), 'ok', 'an app with no skill support cannot be asked for one');
+  assert.equal(level([app('Claude Desktop', 'installed', 'upload')]), 'ok', 'an uploaded skill cannot be seen from here');
+  assert.deepEqual(mcpSetup({ clients: [app('Cursor', 'installed', 'absent')], seen: true }), { level: 'skill', apps: ['Cursor'] }, 'MCP alone is half the job');
+  // Installed but old (an update of Outis, or another copy of it): worth a mark on the button, not a banner.
+  assert.deepEqual(mcpSetup({ clients: [app('Cursor', 'installed', 'outdated')], seen: false }), { level: 'update', apps: ['Cursor'] });
+  assert.equal(level([app('Cursor', 'outdated', 'installed')]), 'update');
+});
+
+test('mcpRowState: an installed MCP with a missing or old skill still needs an update', () => {
+  assert.equal(mcpRowState(app('x', 'installed', 'absent')), 'outdated');
+  assert.equal(mcpRowState(app('x', 'installed', 'upload')), 'installed');
+  assert.equal(mcpRowState(app('x', 'absent', 'installed')), 'absent');
+});
+
 test('a profile with no proxy at all behaves as before', () => {
   const v = toView(HS);
   assert.equal(v.proxySummary, 'No proxy');
@@ -289,7 +329,6 @@ test('IPv6 inside [] does not get the address colons misread as a port', () => {
 
 const {
   openProfileStream,
-  listProfiles,
   freezeProfile,
   runWorkflow,
   revealCredential,

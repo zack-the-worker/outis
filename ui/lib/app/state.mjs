@@ -32,6 +32,8 @@ export const state = {
   credsError: null,
   /** GET /engines, then updates over the `engines` event; null = not loaded yet. */
   engines: null,
+  /** GET /mcp-clients: which AI apps have Outis's MCP and skill; null = not loaded yet. */
+  mcp: null,
 };
 
 export const NAV = [
@@ -41,23 +43,23 @@ export const NAV = [
   { key: 'credentials', icon: 'key-round', label: 'Credentials' },
   { key: 'workflows', icon: 'repeat', label: 'Workflow' },
   { key: 'engines', icon: 'cpu', label: 'Engines' },
-  { key: 'gallery', icon: 'sliders-horizontal', label: 'Design system' },
 ];
 
-// index.html has no ready-made <section id="view-proxies"> (and that file is outside
-// the scope of what may be edited), so build it here once, right before the Design system section.
+// index.html has no ready-made <section id="view-proxies">; build it here once, at the end of the work area.
 export function ensureProxiesView() {
   if (document.getElementById('view-proxies')) return;
-  const gallery = document.getElementById('view-gallery');
   const section = document.createElement('section');
   section.id = 'view-proxies';
   section.className = 'w-full hidden';
   section.innerHTML =
     '<div id="proxiesHeader"></div><div id="proxiesList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>';
-  gallery.parentNode.insertBefore(section, gallery);
+  document.querySelector('main').append(section);
 }
 
 export const byId = (id) => state.profiles.find((p) => p.id === id);
+
+/** What to call a profile on screen. The API speaks ids; people only know the name they gave it. */
+export const nameOf = (id) => byId(id)?.name ?? id;
 
 /** The state to display: merges the API state with the error and the pending action. */
 export function shown(p) {

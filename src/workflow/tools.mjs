@@ -1,7 +1,7 @@
 // MCP tools that record, save, list and replay workflows (outis_record_*, outis_workflow_*), and the op reference
 // outis_workflow_ops returns. Keep OP_REFERENCE in step with OPS and validate() in validate.mjs.
 // Tool descriptions and errors go straight into the model's context: short, correct, in English, and a reminder that
-// page content is untrusted. A new or renamed tool also goes in the README tool table and .agents/skills/outis/SKILL.md.
+// page content is untrusted. A new or renamed tool also goes in the tool table in docs/technical-guide.md and .agents/skills/outis/SKILL.md.
 import * as z from 'zod/v4';
 import { ToolError } from '../browser/browser.mjs';
 import { Recorder, WorkflowError } from './workflow.mjs';

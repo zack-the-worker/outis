@@ -45,7 +45,8 @@ export async function api(method, path, body) {
   await ensureApi();
   const r = await fetch(API_URL + path, {
     method,
-    headers: { authorization: `Bearer ${token}`, ...(body ? { 'content-type': 'application/json' } : {}) },
+    // x-outis-client tells the app that an AI app reached Outis, so it stops asking to install the MCP server.
+    headers: { authorization: `Bearer ${token}`, 'x-outis-client': 'mcp', ...(body ? { 'content-type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const answer = await r.json().catch(() => ({}));
@@ -171,6 +172,8 @@ export async function record(profile, make) {
 export const describe = (p) =>
   [
     `- ${p.id}: ${p.status}${p.temporary ? ` (temporary${p.id === sessionTemp ? ', default for calls without "profile"' : ''})` : ''}`,
+    // JSON-quoted: the name is free text, and it must not read as another field of this line.
+    ...(p.name && p.name !== p.id ? [`name ${JSON.stringify(p.name)}`] : []),
     // Only said for an external engine: the browser is the user's, and Outis does not vouch for it.
     ...(p.engine && p.engine !== 'fingerprint-chromium' ? [`engine ${p.engine} (external, managed by the user)`] : []),
     // The running mode when open, else the saved setting; only said when it is headless, the unusual case.

@@ -13,7 +13,7 @@ for this folder.
 - `config.mjs`: `ROOT`, `DATA_ROOT`, `profiles.json` (`confOf`, `saveConf`), `normalizeConf` (what a profile's
   configuration may contain), the shared proxy store, the engine flags (seed, platform and the other `fp*` device settings) and `freshFingerprint`
   (the new device behind "New fingerprint"). Also the engine binding: `engineIdOf`, `engineFor` (the managed engine or
-  an external one from `engineStore`), `profileDir(name, engine)` = `profiles/<engine>/<name>`.
+  an external one from `engineStore`), `profileDir(id, engine)` = `profiles/<engine>/<id>`.
 - `storage.mjs`: profiles on disk: list, create (optionally cloned from a template), delete, clear the browser data, size, and the compressed or
   encrypted archive a closed profile is packed into.
 - `temp.mjs`: temporary profiles (`tmp-xxxxxxxx`), their folders and their random configuration.
@@ -38,6 +38,9 @@ The Local API routes for `/profiles` and `/temp-profiles` live in `src/api/api.m
   the real `profiles/`.
 - `ROOT` is the repo root (two levels up from this folder): `forwarder/` and `ui/` are found from it.
 - The folder is named `profile`, not `profiles`: `.gitignore` ignores every `profiles/` folder.
+- A profile's **id** never changes: it is the folder, a command-line argument, the forwarder id, the credential binding
+  key and the source of the default fingerprint seed. The **name** people see is `name` in `profiles.json` (`cleanName`,
+  `sameName`, `idFromName` in `config.mjs`); renaming touches nothing else. Temporary profiles have no name.
 - A proxy password is never returned or logged; profiles point at a stored proxy by `proxyId`.
 - A profile's engine never changes, and a clone stays on its template's engine. An external engine gets the same
   data folder, proxy, WebRTC policy and CDP port as fingerprint-chromium; the device checks (`fpCheck` errors) and the
@@ -46,9 +49,9 @@ The Local API routes for `/profiles` and `/temp-profiles` live in `src/api/api.m
 
 ## When you change this folder
 
-- Profile configuration (`normalizeConf`): the route table in the header of `src/api/api.mjs`, both READMEs,
+- Profile configuration (`normalizeConf`): the route table in the header of `src/api/api.mjs`, `docs/technical-guide.md`,
   `.agents/skills/outis/references/local-api.md`, and the profile form in `ui/`.
-- An MCP tool in `tools.mjs`: the tool table and tool count in both READMEs, `.agents/skills/outis/SKILL.md`, `src/mcp/mcp.test.mjs`.
-- Environment variables (`OUTIS_*`): the Configuration table in both READMEs.
+- An MCP tool in `tools.mjs`: the tool table and tool count in `docs/technical-guide.md`, `.agents/skills/outis/SKILL.md`, `src/mcp/mcp.test.mjs`.
+- Environment variables (`OUTIS_*`): the Configuration table in `docs/technical-guide.md`.
 - Tests: `launcher.test.mjs`, `config.test.mjs` (engine binding, with a fake engine script), `shrink.test.mjs`, `lasturl.test.mjs`, `headless.test.mjs`. Code that needs a real Chrome
   is covered by the e2e suites (`npm run e2e:*`), not by `npm test`.

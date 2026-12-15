@@ -4,7 +4,7 @@ import { Button, Combobox, Field, Icon, Modal, Spinner, Switch, showToast } from
 import { CheckRow, CheckSummary } from '../app-components.mjs';
 import { t } from '../i18n.mjs';
 import * as api from '../api.mjs';
-import { state, byId } from './state.mjs';
+import { state, byId, nameOf } from './state.mjs';
 import { refresh, run } from './stream.mjs';
 import { pxOption, closeDrawer } from './drawer.mjs';
 import { openConfirm, closeModal } from './modal.mjs';
@@ -19,7 +19,7 @@ export function openDeleteConfirm(id) {
   const p = byId(id);
   if (!p) return;
   openConfirm({
-    title: t('Delete {0}?', id),
+    title: t('Delete {0}?', p.name),
     description: t('Cannot be undone'),
     confirmLabel: t('Delete for good'),
     body: html`<div class="spatial-recessed rounded-tile px-3.5 py-3 text-sm space-y-1.5">
@@ -37,7 +37,7 @@ export function openDeleteConfirm(id) {
         await api.deleteProfile(id);
         state.profiles = state.profiles.filter((x) => x.id !== id);
         if (state.selectedId === id) closeDrawer();
-        showToast(t('Deleted {0}', id), 'warn');
+        showToast(t('Deleted {0}', p.name), 'warn');
         render();
       });
       refresh();
@@ -95,7 +95,7 @@ export function netcheckModal(id, { loading = false, data = null, error = null }
     root,
     Modal({
       id: 'netcheck',
-      title: `${t('Check network')} · ${id}`,
+      title: `${t('Check network')} · ${nameOf(id)}`,
       description: t('Measured on the running profile, without closing it'),
       body,
       footer: Button({ label: t('Close'), variant: 'secondary', attrs: { 'data-action': 'close-modal' } }),
@@ -304,7 +304,7 @@ export const FpFields = ({ prefix, v = {}, resetId = null, spec = api.engineSpec
     mono: true,
     size: 'md',
     value: val(v.fpSeed),
-    placeholder: t('derived from the profile name'),
+    placeholder: t('derived from the profile ID'),
     hint: spec.external
       ? t('Passed to the engine as {seed}; what it changes is up to the engine.')
       : t('The seed picks the memory, GPU, audio noise and every field left empty above. Memory and GPU have no setting of their own.'),
@@ -364,9 +364,9 @@ export const readFp = (prefix) => {
 export function openResetFpConfirm(id) {
   const p = byId(id);
   if (!p) return;
-  if (p.status !== 'stopped') return showToast(t('Close {0} before making a new fingerprint', id), 'warn', 4000);
+  if (p.status !== 'stopped') return showToast(t('Close {0} before making a new fingerprint', p.name), 'warn', 4000);
   openConfirm({
-    title: t('New fingerprint for {0}?', id),
+    title: t('New fingerprint for {0}?', p.name),
     description: t('The seed and the device settings are replaced; the OS, proxy, time zone and language stay.'),
     confirmLabel: t('New fingerprint'),
     body: html`<label class="spatial-recessed rounded-tile px-3.5 py-3 text-sm flex items-start gap-3 cursor-pointer">
@@ -382,7 +382,7 @@ export function openResetFpConfirm(id) {
       closeModal();
       await run(id, async () => {
         const v = await api.resetFingerprint(id, clearData);
-        showToast(clearData ? t('{0}: new fingerprint (seed {1}), browsing data deleted', id, v.fpSeed) : t('{0}: new fingerprint (seed {1})', id, v.fpSeed), 'running', 5000);
+        showToast(clearData ? t('{0}: new fingerprint (seed {1}), browsing data deleted', p.name, v.fpSeed) : t('{0}: new fingerprint (seed {1})', p.name, v.fpSeed), 'running', 5000);
         closeDrawer();
       });
       refresh();
@@ -391,7 +391,7 @@ export function openResetFpConfirm(id) {
 }
 
 export const suggestedName = () => {
-  const taken = new Set(state.profiles.map((p) => p.id));
+  const taken = new Set(state.profiles.flatMap((p) => [p.id, p.name.toLowerCase()]));
   for (let i = 1; i <= 999; i++) {
     const candidate = `profile-${String(i).padStart(2, '0')}`;
     if (!taken.has(candidate)) return candidate;
@@ -438,7 +438,7 @@ export function openModal(template = null, draft = null) {
     root,
     Modal({
       id: 'new-profile',
-      title: template ? t('Duplicate {0}', template) : t('New profile'),
+      title: template ? t('Duplicate {0}', nameOf(template)) : t('New profile'),
       description: template
         ? t('Copies the contents with a copy-on-write clone; the device identity is generated fresh')
         : t('A separate browser identity with its own data directory'),
@@ -446,9 +446,9 @@ export function openModal(template = null, draft = null) {
         ${Field({
           id: 'npName',
           label: t('Profile name'),
-          placeholder: t('letters, digits, "_", "." and "-"'),
-          value: d.name ?? (template ? `${template}-copy` : suggestedName()),
-          hint: t('Pre-filled with a free name — change it if you like.'),
+          placeholder: t('for example Facebook Shop 1'),
+          value: d.name ?? (template ? `${nameOf(template)}-copy` : suggestedName()),
+          hint: t('Any name you like, spaces included. You can rename it later.'),
         })}
         <div>
           <div class="flex items-end justify-between gap-2 mb-1.5">
@@ -517,7 +517,7 @@ export function openModal(template = null, draft = null) {
                 <div class="spatial-recessed h-ctl-md px-3 rounded-field flex items-center">
                   <select id="npTemplate" class="field-input text-body bg-transparent">
                     ${pxOption('', t('— do not copy —'), d.template ?? '')}
-                    ${candidates.map((p) => pxOption(p.id, p.id, d.template ?? ''))}
+                    ${candidates.map((p) => pxOption(p.id, p.name, d.template ?? ''))}
                   </select>
                 </div>
               </div>`

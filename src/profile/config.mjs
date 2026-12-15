@@ -191,9 +191,41 @@ export const ENGINE = {
   flags: fpFlags(hostPlatform(process.platform)),
 };
 
-// A profile name becomes a folder name, a forwarder id and a command-line argument, so it must start with a letter/digit
-// (which blocks "." and "..").
+// A profile's id becomes a folder name, a forwarder id and a command-line argument, so it must start with a letter/digit
+// (which blocks "." and ".."). It never changes: the fingerprint seed, the logins and the bindings all hang off it.
 export const isValidName = (name) => typeof name === 'string' && /^[A-Za-z0-9][\w.-]{0,63}$/.test(name);
+
+/**
+ * The name people see (`name` in profiles.json), free text unlike the id: spaces, accents and emoji are fine. Returns it
+ * cleaned, or null when it cannot be a name. Control characters and line breaks would forge lines in the text the MCP
+ * tools give a model, and bidi controls disguise one name as another.
+ */
+export function cleanName(name) {
+  if (typeof name !== 'string' || /[\p{Cc}\p{Zl}\p{Zp}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u.test(name)) return null;
+  const s = name.normalize('NFC').replace(/\s+/g, ' ').trim();
+  return /[\p{L}\p{N}\p{S}]/u.test(s) && [...s].length <= 64 ? s : null;
+}
+
+/** Names and ids compare without case: macOS and Windows folders do, and so does a person reading a list. */
+export const sameName = (a, b) => a.normalize('NFC').toLowerCase() === b.normalize('NFC').toLowerCase();
+
+/** The id of a new profile: the name itself when it can be one, else a folder-safe form of it that is not in `taken`. */
+export function idFromName(name, taken) {
+  if (isValidName(name)) return name;
+  const slug = name
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[\u0111\u0110]/g, 'd') // the Vietnamese d with stroke has no decomposition
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 48)
+    .replace(/^-+|-+$/g, '');
+  // "tmp-" belongs to temporary profiles (temp.mjs).
+  const base = !slug ? 'profile' : slug.startsWith('tmp-') ? `profile-${slug}` : slug;
+  let id = base;
+  for (let i = 2; taken.some((x) => sameName(x, id)); i++) id = `${base}-${i}`;
+  return id;
+}
 
 /**
  * The engine a profile runs. Missing means fingerprint-chromium, and so does "chrome": profiles.json files from the
@@ -271,9 +303,15 @@ export const profileDir = (name, engine = engineOf(name)) => join(PROFILES_ROOT(
 
 // Validate a profile config; returns a copy holding only the valid fields. strict: error out when there are unknown fields.
 export function normalizeConf(input, { strict = true, engines = engineStore } = {}) {
-  const { engine, proxy, proxyId, timezone, locale, compress, reopenLast, headless, fpPlatform, fpSeed, fpPlatformVersion, fpCpuCores, fpBrand, fpKeepReal, credentials, ...rest } = input ?? {};
+  const { name, engine, proxy, proxyId, timezone, locale, compress, reopenLast, headless, fpPlatform, fpSeed, fpPlatformVersion, fpCpuCores, fpBrand, fpKeepReal, credentials, ...rest } = input ?? {};
   if (strict && Object.keys(rest).length) throw new Error(`Unsupported fields: ${Object.keys(rest).join(', ')}`);
   const out = {};
+  if (name != null) {
+    const clean = cleanName(name);
+    if (clean) out.name = clean;
+    // Read back leniently: a name edited by hand into something odd must not stop the profile from opening.
+    else if (strict) throw new Error('name must be 1 to 64 characters on one line, with at least one letter, digit or symbol');
+  }
   if (proxy != null) {
     if (typeof proxy !== 'string' || !/^(socks5h?|http):\/\/[^\s/]+:\d{1,5}\/?$/.test(proxy)) {
       throw new Error('proxy must look like socks5://[user:pass@]host:port or http://[user:pass@]host:port');

@@ -5,6 +5,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Profiles can be renamed, also while they run: **Rename** in the profile's menu, the pencil in its details, or
+  `PATCH /profiles/:id {"name": "…"}`. Logins, fingerprint, proxy and credentials stay.
+- A profile name can be anything on one line, spaces and accents included. The id (folder name, API and MCP argument) is
+  derived from it and never changes.
+- Until an AI app has both the MCP entry and the skill, the app shows a reminder and highlights **Install MCP & Skill**.
+
+### Changed
+
+- The README is now a short guide for people with no technical background, with the macOS "is damaged" fix in the install
+  steps. Everything technical moved to `docs/technical-guide.md`.
+- Profiles are listed by name, and two profiles cannot have names that differ only in upper and lower case.
+
+### Removed
+
+- The "Design system" page, a leftover from the prototype.
+
 ## [1.0.0] - 2026-12-15
 
 First public release.

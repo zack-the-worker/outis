@@ -22,9 +22,9 @@ test('the installer publisher is set, not derived from the identifier', () => {
 });
 
 test('every doc that names the app-data folder names the current identifier', () => {
-  // Users look for their profiles where the README says they are; a doc naming an old identifier sends them to a folder
+  // Users look for their profiles where the docs say they are; a doc naming an old identifier sends them to a folder
   // that no longer exists.
-  const docs = ['README.md', 'README.vi.md', 'desktop/README.md', '.agents/skills/outis/references/local-api.md'];
+  const docs = ['docs/technical-guide.md', 'desktop/README.md', '.agents/skills/outis/references/local-api.md'];
   // Only reverse-DNS names (a.b.c): the same docs also name other apps' folders, such as Claude's config.
   const id = String.raw`([a-z0-9-]+(?:\.[a-z0-9-]+){2,})`;
   const patterns = [`Application Support/${id}`, String.raw`%APPDATA%\\${id}`, String.raw`\.local/share/${id}`].map((p) => new RegExp(p, 'g'));

@@ -25,7 +25,7 @@ only adds what is true for this folder.
 
 ## When you change this folder
 
-- Vault, credential state or TOTP: `docs/credentials.md`; the Credentials section of both READMEs; the descriptions of
+- Vault, credential state or TOTP: `docs/credentials.md`; the Credentials section of `docs/technical-guide.md`; the descriptions of
   `outis_type` and `outis_credential_status`; the safety part of `.agents/skills/outis/SKILL.md` and
   `.agents/skills/outis/references/local-api.md`.
 - A route in `routes.mjs`: the route table in the header of `src/api/api.mjs`.

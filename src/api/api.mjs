@@ -24,8 +24,15 @@
 //                                  reopenLast = reopen the last web page when the profile opens (default true; false clears the remembered URL)
 //                                  headless = open with no window (default false); the screen is kept as with a window,
 //                                  see headless.mjs
-//   GET    /profiles/:id           one profile
-//   PATCH  /profiles/:id           edit the config   { proxy?, proxyId?, timezone?, locale?, fp*?, compress?, reopenLast?, headless? }, null clears a field.
+//                                  name = what people see: 1-64 characters on one line, spaces and accents allowed. The id
+//                                  is the name itself when it is letters, digits, "_", "." and "-" (starting with a letter
+//                                  or digit), else a folder-safe form of it ("Facebook Shop 1" -> "facebook-shop-1"); read it
+//                                  from the reply. 400 invalid_name; 409 exists when another profile has that name or id
+//                                  (case ignored)
+//   GET    /profiles/:id           one profile { id, name, ... }
+//   PATCH  /profiles/:id           edit the config   { name?, proxy?, proxyId?, timezone?, locale?, fp*?, compress?, reopenLast?, headless? }, null clears a field.
+//                                  name renames the profile, also while it runs; its id, data and fingerprint stay (null =
+//                                  back to the id). Same rules and errors as POST
 //                                  The engine cannot change: an `engine` other than the current one is 400 engine_fixed
 //   POST   /profiles/:id/reset-fingerprint   a brand-new device { clearData? }: new fpSeed (in another seed-mod-3 group), the
 //                                  other fp* overrides dropped, fpPlatform/proxy/timezone/locale kept. clearData=true also
@@ -110,7 +117,8 @@
 //                                  config file path, status (absent|installed|outdated|unreadable|manual),
 //                                  `skill` = { state: installed|outdated|absent|upload|unsupported|unavailable, path },
 //                                  a config snippet to paste by hand (the "other" entry also has a `prompt` to paste into the AI's chat);
-//                                  plus `spec` = the command that runs mcp.mjs, as it will be written
+//                                  plus `spec` = the command that runs mcp.mjs, as it will be written, and `seen` = an MCP
+//                                  server has called this API before (header x-outis-client: mcp), kept in <data>/.mcp-seen
 //   POST   /mcp-clients/:id/install   copy the Outis skill into that client's skills folder (if it has one), then
 //                                  add/update the "outis" entry in its config file
 //   POST   /mcp-clients/:id/skill     copy only the skill (for a config file Outis will not overwrite)
@@ -255,6 +263,8 @@ export function createApi({
     const px = p?.proxyPort ? await lib.proxyStats(id) : null;
     return {
       id,
+      // What people call it; the id until someone names it.
+      name: conf.name ?? id,
       proxy: redact(conf.proxy),
       // The proxy's name in the store, and its own masked form — so the UI can show
       // "via vn-1 (socks5://user:***@1.2.3.4:1080)" without an extra round trip.
@@ -333,11 +343,12 @@ export function createApi({
   const credentials = createCredentialRoutes({
     root, lib, vault, credState, osKek, envKek, revealLimit, broadcast, temps, openBrowser: openTab, requireRunning,
   });
+  const mcpRoutes = createMcpRoutes({ mcpInstaller, dataRoot: root, appRoot: launcher.ROOT });
   const features = [
     engineRoutes,
     credentials,
     createProxyRoutes({ proxies, lib, broadcast, maxProxyTests }),
-    createMcpRoutes({ mcpInstaller, dataRoot: root, appRoot: launcher.ROOT }),
+    mcpRoutes,
     createWorkflowRoutes({ store, lib, dataRoot: root, openBrowser: openTab, dataLayer, allowLocalHttp, requireProfile, requireRunning, credentials }),
   ];
 
@@ -710,14 +721,9 @@ export function createApi({
   }
 
   async function create(body) {
-    const { name, template, ...rest } = body;
-    if (!lib.isValidName(name)) {
-      throw new HttpError(400, 'invalid_name', 'name must start with a letter or digit and contain only letters, digits, "_", "." and "-", at most 64 characters');
-    }
-    if (lib.isReservedName(name)) {
-      throw new HttpError(400, 'invalid_name', 'Names starting with "tmp-" are reserved for temp profiles (POST /temp-profiles)');
-    }
-    if (lib.listProfileNames().includes(name)) throw new HttpError(409, 'exists', `Profile "${name}" already exists`);
+    const { name: given, template, ...rest } = body;
+    const name = freeName(given);
+    const id = lib.idFromName(name, lib.listProfileNames().flatMap((n) => [n, lib.confOf(n).name ?? n]));
     // template is used once at creation, not a durable setting, so it does not live in profiles.json.
     if (template != null) {
       checkTemplate(template);
@@ -729,14 +735,35 @@ export function createApi({
         throw new HttpError(400, 'template_engine', `Template "${template}" runs on ${from}; a clone must use the same engine`);
       }
     }
-    const conf = consistent(validConf(rest));
+    const conf = consistent(validConf(name === id ? rest : { ...rest, name }));
     try {
-      await lib.createProfile(name, conf, { template: template ?? undefined });
+      await lib.createProfile(id, conf, { template: template ?? undefined });
     } catch (e) {
       throw new HttpError(500, 'clone_failed', e.message);
     }
     broadcast('create');
-    return view(name);
+    return view(id);
+  }
+
+  /**
+   * A cleaned display name nobody else uses, as a name or as an id. Two profiles answering to one name would send a
+   * person, or an agent told "open Shop US", into the wrong accounts. `self` is the profile being renamed.
+   */
+  function freeName(given, self = null) {
+    const name = lib.cleanName(given);
+    if (!name) {
+      throw new HttpError(400, 'invalid_name', 'name must be 1 to 64 characters on one line, with at least one letter, digit or symbol');
+    }
+    if (lib.isReservedName(name)) {
+      throw new HttpError(400, 'invalid_name', 'Names starting with "tmp-" are reserved for temp profiles (POST /temp-profiles)');
+    }
+    for (const other of lib.listProfileNames()) {
+      if (other === self) continue;
+      const shown = lib.confOf(other).name ?? other;
+      if (lib.sameName(shown, name)) throw new HttpError(409, 'exists', `Profile "${shown}" already exists`);
+      if (lib.sameName(other, name)) throw new HttpError(409, 'exists', `"${other}" is the id of the profile named "${shown}"; pick another name`);
+    }
+    return name;
   }
 
   // While Chrome is open the files in the directory are mid-write; copying then produces a broken profile.
@@ -768,6 +795,11 @@ export function createApi({
     }
     const { engine: _same, ...changes } = body;
     body = changes;
+    // Renaming touches this label only: the id, and with it the folder, the fingerprint seed and the bindings, stays.
+    if (body.name != null) {
+      const name = freeName(body.name, id);
+      body.name = name === id ? null : name;
+    }
     const set = {};
     // An empty fpKeepReal means "keep nothing real", which is the unset state: clear it like null.
     for (const [k, v] of Object.entries(body)) v === null || (k === 'fpKeepReal' && Array.isArray(v) && !v.length) ? delete next[k] : (set[k] = v);
@@ -872,6 +904,9 @@ export function createApi({
 
     const given = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
     if (!given || !sameToken(given, token)) throw new HttpError(401, 'unauthorized', 'Missing or wrong token');
+
+    // The MCP server marks its calls: the only sign that an AI app Outis cannot inspect was set up by hand.
+    if (req.headers['x-outis-client'] === 'mcp') mcpRoutes.markSeen();
 
     const parts = pathname.split('/').filter(Boolean);
     const [root, id, action] = parts;

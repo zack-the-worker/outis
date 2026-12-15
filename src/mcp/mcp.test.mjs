@@ -1,7 +1,7 @@
 // Test the MCP server with the official client, without opening a browser. Run: node --test src/mcp/mcp.test.mjs
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:net';
@@ -19,7 +19,7 @@ before(async () => {
   // A profile on an external engine the user registered: the model is told whose browser it is.
   writeFileSync(join(dataDir, 'ext-bin'), '');
   writeFileSync(join(dataDir, 'engines.json'), JSON.stringify({ extb: { label: 'Ext B', bin: join(dataDir, 'ext-bin'), args: [], platforms: ['macos', 'windows', 'linux'] } }));
-  writeFileSync(join(dataDir, 'profiles.json'), JSON.stringify({ 'ext-demo': { engine: 'extb' } }));
+  writeFileSync(join(dataDir, 'profiles.json'), JSON.stringify({ 'ext-demo': { engine: 'extb', name: 'Shop | US' } }));
   const port = await new Promise((res) => {
     const s = createServer().listen(0, '127.0.0.1', () => {
       const { port } = s.address();
@@ -76,8 +76,17 @@ test('outis_list_profiles sees the profiles on disk', async () => {
   const r = await client.callTool({ name: 'outis_list_profiles', arguments: {} });
   assert.ok(!r.isError, textOf(r));
   assert.match(textOf(r), /^- demo: stopped \| proxy none/m);
-  assert.match(textOf(r), /^- ext-demo: stopped \| engine extb \(external, managed by the user\)/m);
+  assert.match(textOf(r), /^- ext-demo: stopped \| name "Shop \| US" \| engine extb \(external, managed by the user\)/m);
   assert.doesNotMatch(textOf(r), /- demo:[^\n]*engine/, 'the default engine is not worth a word');
+  assert.doesNotMatch(textOf(r), /- demo:[^\n]*name /, 'a name equal to the id is not repeated');
+  // The user says the name, the tools take the id: the model has to be told which is which.
+  const t = (await client.listTools()).tools.find((x) => x.name === 'outis_snapshot');
+  assert.match(t.inputSchema.properties.profile.description, /id.*not its name/i);
+});
+
+test('a tool call marks this data folder as used by an AI app, so the app stops asking to install MCP', async () => {
+  await client.callTool({ name: 'outis_list_profiles', arguments: {} });
+  assert.ok(existsSync(join(dataDir, '.mcp-seen')));
 });
 
 test('acting on a profile that is not open: an error with how to fix it', async () => {

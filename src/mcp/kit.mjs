@@ -8,7 +8,7 @@ export const profile = z
   .max(64)
   .optional()
   .describe(
-    'Profile id exactly as returned by outis_list_profiles (e.g. "p4", or "tmp-…" for a temporary one). ' +
+    'Profile id exactly as returned by outis_list_profiles (e.g. "p4", or "tmp-…" for a temporary one), not its name: the user may call a profile by the name that list shows. ' +
       'Omit it when the user did not name a profile: the call then uses this session\'s temporary profile (a throwaway identity, not saved).',
   );
 // A ref is a number for elements of the tab itself, and a string like "f1-123" for elements inside an iframe of another

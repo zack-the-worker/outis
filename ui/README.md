@@ -1,4 +1,4 @@
-# Outis — spatial design system
+# Outis UI
 
 Derived from the `spatial_browser_profile_manager.html` mockup (a single HTML file using the Tailwind
 CDN) into a set of rules and reusable code for the whole application, built with
@@ -23,8 +23,8 @@ an API that can control every browser, and the server injects the token into the
 no token sits ready in a static file. Opened with another server, the page shows
 a red banner that says exactly what to do.
 
-The page has three sections: **Profiles** and **Sessions** run on real API data,
-**Design system** lists each loose piece for reference when writing a new screen.
+Every view runs on real API data. Until an AI app has both the MCP entry and the skill, `lib/app/mcp.mjs` shows a banner
+and the sidebar button turns primary (`mcpSetup` in `lib/api.mjs` decides).
 
 ## What is in here
 
@@ -34,12 +34,11 @@ The page has three sections: **Profiles** and **Sessions** run on real API data,
 | `src/components.css` | Class recipes: surfaces, buttons, pills, fields, switches |
 | `src/app.css` | Tailwind entry point |
 | `lib/html.mjs` | `html` tagged template (escaping built in), `cx`, `mount` |
-| `lib/components.mjs` | Pure design-system components that know nothing about profiles |
+| `lib/components.mjs` | Pure components that know nothing about profiles |
 | `lib/app-components.mjs` | Domain pieces: `ProfileCard`, `SessionRow`, `CheckRow` |
 | `lib/api.mjs` | Local API client, plus the place where data is converted to the shape the UI needs |
 | `lib/app.mjs` | Entry point: one listener for the whole page, then start-up |
-| `lib/app/` | One module per part of the page: `state`, `stream` (SSE + fallback polling), `render`, `listing` (search, paging), `modal`, `sidebar`, `profiles`, `drawer`, `profile-form`, `menu`, `workflows`, `proxies`, `credentials`, `mcp` |
-| `lib/gallery.mjs` | The "Design system" section, entirely static |
+| `lib/app/` | One module per part of the page: `state`, `stream` (SSE + fallback polling), `render`, `listing` (search, paging), `modal`, `sidebar`, `profiles`, `drawer`, `profile-form`, `rename`, `menu`, `workflows`, `proxies`, `credentials`, `mcp` |
 | `lib/paging.mjs` | Search (diacritic-insensitive, multi-word) and pagination shared by every list page |
 | `dist/app.css` | Built CSS; do not edit by hand |
 
@@ -150,7 +149,7 @@ No arbitrary values. Buttons are always fully rounded, with no exceptions.
 ### 8. Components do not attach their own events
 
 A component only sets `data-action` (and `data-id` when needed). The whole page listens with a single
-listener on `document`; see the end of `lib/demo.mjs`.
+listener on `document`; see `lib/app.mjs`.
 
 That way re-rendering a whole block with `innerHTML` does not lose handlers, and no
 function has to live on `window` as in the original mockup.

@@ -17,7 +17,8 @@ Respond to the user in their language. Everything below is for you.
    workflow costs a fraction of the tokens and never mis-clicks. Details: [references/workflows.md](references/workflows.md).
 2. **Which profile?**
    - The user names a profile, an account, or a task that needs saved logins/cookies -> `outis_list_profiles`, pick the
-     id, `outis_start_profile` with it, and pass that `profile` to every call. Note which services each profile has
+     id (the list adds `name "…"` when people call the profile something else; a name is only a label, calls take the id),
+     `outis_start_profile` with it, and pass that `profile` to every call. Note which services each profile has
      credentials for. A saved profile reopens the last web page it had open (setting `reopenLast`, on by default),
      so it may not start blank: `outis_snapshot` before acting.
    - `headless: true` on `outis_start_profile` opens it with no window (saved or temporary). Use it only when the

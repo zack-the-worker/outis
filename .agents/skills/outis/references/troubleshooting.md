@@ -2,7 +2,7 @@
 
 | Symptom | Likely cause | What to do |
 |---|---|---|
-| `Profile not found` | Wrong id | `outis_list_profiles`, copy the id exactly |
+| `Profile not found` | Wrong id, or the display name was passed | `outis_list_profiles`, copy the id exactly (not the text after `name`) |
 | `not running` / `status: stopped` | Profile closed (or the app restarted - restart closes every profile) | `outis_start_profile`, then `outis_snapshot`: with `reopenLast` (default) a saved profile comes back on its last web page (not its other tabs, not form state); otherwise re-navigate |
 | `running_other_mode` / `already open headless` (or `with a window`) | `outis_start_profile` asked for `headless` the other way from how the profile is already running | `outis_stop_profile`, then start it again with the `headless` you want, or pass `reopen: true` (saved profile; same page, typed-but-unsent text is lost); or drop `headless` to use it as it is |
 | Saved profile starts on an old or unexpected page | `reopenLast` (default on) reopened the last web page it had open | Expected. Navigate where you need; the user can turn "Reopen last page" off in the profile settings |

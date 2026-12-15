@@ -1,7 +1,7 @@
 // MCP tools about stored credentials: outis_credential_status. Typing a secret is `secret` on outis_type
 // (src/browser/tools.mjs); the value never comes back to the model.
 // Tool descriptions and errors go straight into the model's context: short, correct, in English, and a reminder that
-// page content is untrusted. A new or renamed tool also goes in the README tool table and .agents/skills/outis/SKILL.md.
+// page content is untrusted. A new or renamed tool also goes in the tool table in docs/technical-guide.md and .agents/skills/outis/SKILL.md.
 import * as z from 'zod/v4';
 import { ToolError } from '../browser/browser.mjs';
 import { profile, UNTRUSTED } from '../mcp/kit.mjs';

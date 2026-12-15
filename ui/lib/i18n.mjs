@@ -24,7 +24,6 @@ const VI = {
   'JBSW Y3DP … or otpauth://totp/…': 'JBSW Y3DP … hoặc otpauth://totp/…',
   'Paste the base32 secret or the whole otpauth:// line (from "Can\'t scan the QR code?" when turning on 2FA).':
     'Dán secret base32 hoặc cả dòng otpauth:// (lấy từ "Không quét được mã QR?" khi bật 2FA).',
-  'Example toast': 'Ví dụ toast',
   'Deleted proxy {0}': 'Đã xoá proxy {0}',
   // --- fingerprint-chromium download ---
   'Downloading fingerprint-chromium {0}': 'Đang tải fingerprint-chromium {0}',
@@ -104,8 +103,18 @@ const VI = {
   'Let Claude, ChatGPT (Codex), Gemini, Cursor... drive Outis over MCP, with the skill that teaches them how':
     'Cho Claude, ChatGPT (Codex), Gemini, Cursor... điều khiển Outis qua MCP, kèm skill dạy cách dùng',
   'Install MCP & Skill for AI apps': 'Cài MCP & Skill cho ứng dụng AI',
-  'Writes an "outis" entry into each app\'s MCP config file (other entries are left untouched) and copies the Outis skill into that app\'s skills folder.':
-    'Ghi mục "outis" vào file cấu hình MCP của từng ứng dụng (các mục khác giữ nguyên) và chép skill Outis vào thư mục skill của ứng dụng đó.',
+  'Press Install next to the AI app you use, then restart that app. One app is enough to start.':
+    'Bấm Cài ở ứng dụng AI bạn đang dùng, rồi khởi động lại ứng dụng đó. Cài cho một ứng dụng là đủ để bắt đầu.',
+  'One step left: connect Outis to your AI app': 'Còn một bước: nối Outis với ứng dụng AI của bạn',
+  'Found on this computer: {0}. Install MCP & Skill so the AI can open and use your profiles.':
+    'Đã thấy trên máy này: {0}. Cài MCP & Skill để AI mở và dùng được các profile của bạn.',
+  'Install MCP & Skill so Claude, Codex, Gemini, Cursor or another AI app can open and use your profiles.':
+    'Cài MCP & Skill để Claude, Codex, Gemini, Cursor hoặc ứng dụng AI khác mở và dùng được các profile của bạn.',
+  'Install MCP & Skill': 'Cài MCP & Skill',
+  'The Outis skill is still missing': 'Còn thiếu skill Outis',
+  '{0} can reach Outis, but nothing has taught the AI how to use it yet. Install the skill too.':
+    '{0} đã nối được với Outis, nhưng AI chưa được dạy cách dùng. Hãy cài thêm skill.',
+  'An update for MCP & Skill is available': 'MCP & Skill có bản cần cập nhật',
   'Installed': 'Đã cài',
   'Needs update': 'Cần cập nhật',
   'Not installed': 'Chưa cài',
@@ -125,7 +134,7 @@ const VI = {
   'Reinstall skill': 'Cài lại skill',
   'Download skill (.zip)': 'Tải skill (.zip)',
   'Installed the skill for {0}': 'Đã cài skill cho {0}',
-  'Installed MCP & Skill for {0}': 'Đã cài MCP & Skill cho {0}',
+  'Installed MCP & Skill for {0}. Restart it to use Outis.': 'Đã cài MCP & Skill cho {0}. Khởi động lại ứng dụng đó để dùng Outis.',
   'Removed MCP & Skill from {0}': 'Đã gỡ MCP & Skill khỏi {0}',
   'Downloaded {0}: upload it under Skills in Claude\'s Settings':
     'Đã tải {0}: tải file này lên ở mục Skills trong Settings của Claude',
@@ -139,10 +148,10 @@ const VI = {
   'Copy config': 'Sao chép cấu hình',
   'ChatGPT: use it through Codex (listed above). The ChatGPT app only connects to remote MCP servers over HTTPS and cannot run a local MCP server.':
     'ChatGPT: dùng qua Codex (mục ở trên). Ứng dụng ChatGPT chỉ nối MCP server từ xa qua HTTPS, không chạy được MCP cục bộ.',
-  'Restart the AI app after installing. The config file holds no token: the MCP server reads it from the Outis data folder. The skill teaches the AI to use the outis_* tools well; after updating Outis, press Update to copy the new skill.':
-    'Khởi động lại ứng dụng AI sau khi cài. File cấu hình không chứa token: MCP đọc token trong thư mục dữ liệu của Outis. Skill dạy AI dùng các công cụ outis_* cho đúng; sau khi cập nhật Outis, bấm Cập nhật để chép skill mới.',
+  'Outis writes one "outis" entry into the app\'s MCP config file and leaves the others untouched. That file holds no token: the MCP server reads it from the Outis data folder. The skill teaches the AI to use the outis_* tools well; after updating Outis, press Update to copy the new skill.':
+    'Outis ghi một mục "outis" vào file cấu hình MCP của ứng dụng và giữ nguyên các mục khác. File đó không chứa token: MCP đọc token trong thư mục dữ liệu của Outis. Skill dạy AI dùng các công cụ outis_* cho đúng; sau khi cập nhật Outis, bấm Cập nhật để chép skill mới.',
   'Command that gets written': 'Lệnh sẽ được ghi',
-  'Installed MCP for {0}': 'Đã cài MCP cho {0}',
+  'Installed MCP for {0}. Restart it to use Outis.': 'Đã cài MCP cho {0}. Khởi động lại ứng dụng đó để dùng Outis.',
   'Removed MCP from {0}': 'Đã gỡ MCP khỏi {0}',
   // --- Search and paging ---
   'Pagination': 'Phân trang',
@@ -236,7 +245,6 @@ const VI = {
   'Sessions': 'Phiên chạy',
   'Credentials': 'Thông tin xác thực',
   'Workflows': 'Workflow',
-  'Design system': 'Design system',
   'Appearance': 'Giao diện',
   'Light': 'Sáng',
   'Dark': 'Tối',
@@ -419,7 +427,13 @@ const VI = {
   'Create profile': 'Tạo profile',
   'Profile name': 'Tên profile',
   'letters, digits, "_", "." and "-"': 'chữ, số, "_", "." và "-"',
-  'Pre-filled with a free name — change it if you like.': 'Đã điền sẵn một tên còn trống — sửa nếu muốn.',
+  'for example Facebook Shop 1': 'ví dụ Shop Facebook 1',
+  'Rename': 'Đổi tên',
+  'Rename {0}': 'Đổi tên {0}',
+  'Renamed to {0}': 'Đã đổi tên thành {0}',
+  'Logins, settings and the fingerprint stay as they are.': 'Tài khoản đã đăng nhập, cài đặt và fingerprint giữ nguyên.',
+  'ID (for AI apps and scripts)': 'ID (cho ứng dụng AI và script)',
+  'Any name you like, spaces included. You can rename it later.': 'Đặt tên tuỳ ý, có dấu cách cũng được. Sau này đổi lại được.',
   'A separate browser identity with its own data directory':
     'Tạo một danh tính trình duyệt tách biệt, có thư mục dữ liệu riêng',
   'Copies the contents with a copy-on-write clone; the device identity is generated fresh':
@@ -481,7 +495,7 @@ const VI = {
   'OS the site sees': 'Hệ điều hành mà website nhìn thấy',
   '— this machine\'s —': '— theo máy —',
   'Fingerprint seed': 'Seed vân tay',
-  'derived from the profile name': 'suy từ tên profile',
+  'derived from the profile ID': 'suy từ ID của profile',
   'OS version': 'Phiên bản hệ điều hành',
   'from the seed': 'theo seed',
   'For example 15.2.0 (macOS) or 19.0.0 (Windows 11).': 'Ví dụ 15.2.0 (macOS) hoặc 19.0.0 (Windows 11).',

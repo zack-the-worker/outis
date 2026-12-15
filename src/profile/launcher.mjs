@@ -19,7 +19,7 @@ import { connect } from './cdp.mjs';
 // Profiles on disk, temp profiles, the proxy forwarder, the launch limits, adoption of orphaned Chromes and the CDP
 // client live in the sibling modules below; this file opens and closes profiles. The rest of the code imports all of it
 // from here (src/api/api.mjs passes this module around as `lib`).
-export { ROOT, DATA_ROOT, confOf, saveConf, proxyStore, resolveProxy, hostPlatform, FP_PLATFORMS, FP_BRANDS, FP_KEEP_REAL, freshFingerprint, fpCheck, assertConsistent, seedOf, ENGINE, isValidName, profileDir, normalizeConf, engineIdOf, engineOf, engineStore, engineUsage, engineFor, externalDefaultPlatform } from './config.mjs';
+export { ROOT, DATA_ROOT, confOf, saveConf, proxyStore, resolveProxy, hostPlatform, FP_PLATFORMS, FP_BRANDS, FP_KEEP_REAL, freshFingerprint, fpCheck, assertConsistent, seedOf, ENGINE, isValidName, cleanName, sameName, idFromName, profileDir, normalizeConf, engineIdOf, engineOf, engineStore, engineUsage, engineFor, externalDefaultPlatform } from './config.mjs';
 export { setArchiveKeySource, restoreIfArchived, archiveAndRemove, listProfileNames, createProfile, deleteProfile, clearProfileData, hasProfileData, profileInfo } from './storage.mjs';
 export { TEMP_ROOT, isTempName, isReservedName, newTempName, tempDir, downloadDirOf, TEMP_WINDOW_SIZES, tempConf } from './temp.mjs';
 export { proxyStats, socksConnect, testProxy, proxyPortOf, machineLocale, normalizeLocale } from './forwarder.mjs';

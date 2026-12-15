@@ -4,22 +4,21 @@ import { html, mount } from '../html.mjs';
 import { Button, EmptyState, Field, Icon, IconButton, PageHeader, Pill, showToast } from '../components.mjs';
 import { t } from '../i18n.mjs';
 import * as api from '../api.mjs';
-import { state } from './state.mjs';
+import { state, nameOf } from './state.mjs';
 import { openConfirm, closeModal, showModal } from './modal.mjs';
 import { loadEngines } from './sidebar.mjs';
 import { profileDraft, openModal } from './profile-form.mjs';
 import { render } from './render.mjs';
 
-// index.html has no ready-made section for this view; build it once, right before the Design system section.
+// index.html has no ready-made section for this view; build it once, at the end of the work area.
 export function ensureEnginesView() {
   if (document.getElementById('view-engines')) return;
-  const gallery = document.getElementById('view-gallery');
   const section = document.createElement('section');
   section.id = 'view-engines';
   section.className = 'w-full hidden';
   section.innerHTML =
     '<div id="enginesHeader"></div><div id="enginesNotice" class="mb-3"></div><div id="enginesList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>';
-  gallery.parentNode.insertBefore(section, gallery);
+  document.querySelector('main').append(section);
 }
 
 export const externalEngines = () => (state.engines ?? []).filter((e) => e.kind === 'external');
@@ -69,7 +68,7 @@ function ExternalCard(e) {
     <div class="flex flex-wrap items-center gap-1.5">
       <span class="text-xs text-ink-3">${t('Used by:')}</span>
       ${e.usedBy.length
-        ? e.usedBy.map((pid) => Pill({ label: pid, tone: 'neutral', class: 'font-mono' }))
+        ? e.usedBy.map((pid) => Pill({ label: nameOf(pid), tone: 'neutral' }))
         : html`<span class="text-xs text-ink-3">${t('not set')}</span>`}
     </div>
     <div class="pt-2.5 mt-auto border-t border-line flex items-center justify-end gap-2">
@@ -236,7 +235,7 @@ export function openEngineDeleteConfirm(id) {
       description: t('{0} profile(s) still run on this engine', e.usedBy.length),
       body: html`<div class="space-y-2.5">
         <div class="pill-warn rounded-tile px-3.5 py-3 text-sm">${t('A profile cannot change engine. Delete these profiles first, then remove the engine.')}</div>
-        <div class="flex flex-wrap gap-1.5">${e.usedBy.map((pid) => Pill({ label: pid, tone: 'neutral', class: 'font-mono' }))}</div>
+        <div class="flex flex-wrap gap-1.5">${e.usedBy.map((pid) => Pill({ label: nameOf(pid), tone: 'neutral' }))}</div>
       </div>`,
       footer: Button({ label: t('Close'), variant: 'secondary', attrs: { 'data-action': 'close-modal' } }),
     });

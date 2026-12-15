@@ -56,6 +56,8 @@ out/
 run/
 # Port the Local API is listening on (src/api/api.mjs writes it, src/mcp/mcp.mjs reads it)
 .api-port
+# Empty marker: an AI app has called Outis through its MCP server (src/mcp/routes.mjs)
+.mcp-seen
 
 # ── 5. macOS junk
 .DS_Store

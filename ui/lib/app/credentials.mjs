@@ -4,7 +4,7 @@ import { html, mount, cx } from '../html.mjs';
 import { Button, EmptyState, Field, Icon, IconButton, PageHeader, Pill, Segmented, Switch, showToast } from '../components.mjs';
 import { t } from '../i18n.mjs';
 import * as api from '../api.mjs';
-import { state } from './state.mjs';
+import { state, nameOf } from './state.mjs';
 import { pageOf, typingIn, ListSearch, Pager, NoMatch } from './listing.mjs';
 import { openConfirm, closeModal, showModal } from './modal.mjs';
 import { render } from './render.mjs';
@@ -123,7 +123,7 @@ export function CredentialCard(c) {
 
     ${flag
       ? html`<div class="pill-error rounded-tile px-3.5 py-2.5 text-sm flex items-start justify-between gap-3">
-          <span>${t('Auto login paused on every profile: {0} (detected on {1}).', t(statusOf(flag.flag).label), flag.profile)}</span>
+          <span>${t('Auto login paused on every profile: {0} (detected on {1}).', t(statusOf(flag.flag).label), nameOf(flag.profile))}</span>
           ${Button({ label: t('Resolved'), variant: 'secondary', size: 'sm', attrs: { 'data-action': 'cred-clear-flag', 'data-id': c.id } })}
         </div>`
       : null}
@@ -172,7 +172,7 @@ export function CredentialCard(c) {
         ? bindings.map((b) => {
             const s = statusOf(b.status);
             return html`<div class="flex items-center justify-between gap-2 text-sm">
-              <span class="font-mono text-ink truncate">${b.profile}</span>
+              <span class="text-ink truncate">${nameOf(b.profile)}</span>
               <span class="flex items-center gap-1.5 shrink-0">
                 ${Pill({ label: t(s.label), tone: s.tone })}
                 ${s.human
@@ -736,7 +736,7 @@ export function openCredentialDelete(id) {
       description: t('{0} profiles still use this credential', c.usedBy.length),
       body: html`<div class="space-y-2.5">
         <div class="pill-warn rounded-tile px-3.5 py-3 text-sm">${t('Open the settings of each profile below, unassign this credential, then come back to delete it.')}</div>
-        <div class="flex flex-wrap gap-1.5">${c.usedBy.map((pid) => Pill({ label: pid, tone: 'neutral', class: 'font-mono' }))}</div>
+        <div class="flex flex-wrap gap-1.5">${c.usedBy.map((pid) => Pill({ label: nameOf(pid), tone: 'neutral' }))}</div>
       </div>`,
       footer: Button({ label: t('Close'), variant: 'secondary', attrs: { 'data-action': 'close-modal' } }),
     });

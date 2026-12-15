@@ -66,7 +66,7 @@ export function renderProfilesGrid() {
     if (state.filter === 'error' && p.status !== 'error') return false;
     return true;
   });
-  const r = pageOf('profiles', byStatus, (p) => [p.id, p.proxySummary, p.timezoneLabel, p.localeLabel]);
+  const r = pageOf('profiles', byStatus, (p) => [p.name, p.id, p.proxySummary, p.timezoneLabel, p.localeLabel]);
   const list = r.items;
 
   if (!state.loaded) {
@@ -119,7 +119,7 @@ export function renderSessions() {
     ${StatTile({ label: t('Process'), value: rows.reduce((a, p) => a + (p.processes ?? 0), 0) || '—' })}`,
   );
 
-  const r = pageOf('sessions', rows, (p) => [p.id, p.proxySummary, p.debugPort, p.timezoneLabel, p.localeLabel]);
+  const r = pageOf('sessions', rows, (p) => [p.name, p.id, p.proxySummary, p.debugPort, p.timezoneLabel, p.localeLabel]);
   mount(
     '#sessionsList',
     html`${r.items.length
