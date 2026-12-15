@@ -203,15 +203,25 @@ export const isValidName = (name) => typeof name === 'string' && /^[A-Za-z0-9][\
 export function cleanName(name) {
   if (typeof name !== 'string' || /[\p{Cc}\p{Zl}\p{Zp}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u.test(name)) return null;
   const s = name.normalize('NFC').replace(/\s+/g, ' ').trim();
-  return /[\p{L}\p{N}\p{S}]/u.test(s) && [...s].length <= 64 ? s : null;
+  return /[\p{L}\p{N}\p{S}]/u.test(visible(s)) && [...s].length <= 64 ? s : null;
 }
 
+// Zero-width characters and fillers draw nothing. They may stay in a name (emoji are joined with one), but must not be
+// all there is to it, nor all that tells two names apart.
+const visible = (s) => s.replace(/\p{Default_Ignorable_Code_Point}/gu, '');
+
 /** Names and ids compare without case: macOS and Windows folders do, and so does a person reading a list. */
-export const sameName = (a, b) => a.normalize('NFC').toLowerCase() === b.normalize('NFC').toLowerCase();
+export const sameName = (a, b) => {
+  const key = (s) => visible(s).normalize('NFC').toLowerCase();
+  return key(a) === key(b);
+};
+
+// Windows opens a device, not a folder, under these names, with or without an extension.
+const isDeviceName = (s) => /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(s);
 
 /** The id of a new profile: the name itself when it can be one, else a folder-safe form of it that is not in `taken`. */
 export function idFromName(name, taken) {
-  if (isValidName(name)) return name;
+  if (isValidName(name) && !isDeviceName(name)) return name;
   const slug = name
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
@@ -221,7 +231,7 @@ export function idFromName(name, taken) {
     .slice(0, 48)
     .replace(/^-+|-+$/g, '');
   // "tmp-" belongs to temporary profiles (temp.mjs).
-  const base = !slug ? 'profile' : slug.startsWith('tmp-') ? `profile-${slug}` : slug;
+  const base = !slug ? 'profile' : slug.startsWith('tmp-') || isDeviceName(slug) ? `profile-${slug}` : slug;
   let id = base;
   for (let i = 2; taken.some((x) => sameName(x, id)); i++) id = `${base}-${i}`;
   return id;

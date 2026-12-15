@@ -39,6 +39,7 @@ and the sidebar button turns primary (`mcpSetup` in `lib/api.mjs` decides).
 | `lib/api.mjs` | Local API client, plus the place where data is converted to the shape the UI needs |
 | `lib/app.mjs` | Entry point: one listener for the whole page, then start-up |
 | `lib/app/` | One module per part of the page: `state`, `stream` (SSE + fallback polling), `render`, `listing` (search, paging), `modal`, `sidebar`, `profiles`, `drawer`, `profile-form`, `rename`, `menu`, `workflows`, `proxies`, `credentials`, `mcp` |
+| `lib/forms.mjs` | Profile-form logic without the DOM: pre-filled names, and edits that survive a redraw |
 | `lib/paging.mjs` | Search (diacritic-insensitive, multi-word) and pagination shared by every list page |
 | `dist/app.css` | Built CSS; do not edit by hand |
 

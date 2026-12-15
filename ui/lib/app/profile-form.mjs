@@ -4,6 +4,7 @@ import { Button, Combobox, Field, Icon, Modal, Spinner, Switch, showToast } from
 import { CheckRow, CheckSummary } from '../app-components.mjs';
 import { t } from '../i18n.mjs';
 import * as api from '../api.mjs';
+import { copyName, freeName } from '../forms.mjs';
 import { state, byId, nameOf } from './state.mjs';
 import { refresh, run } from './stream.mjs';
 import { pxOption, closeDrawer } from './drawer.mjs';
@@ -390,15 +391,6 @@ export function openResetFpConfirm(id) {
   });
 }
 
-export const suggestedName = () => {
-  const taken = new Set(state.profiles.flatMap((p) => [p.id, p.name.toLowerCase()]));
-  for (let i = 1; i <= 999; i++) {
-    const candidate = `profile-${String(i).padStart(2, '0')}`;
-    if (!taken.has(candidate)) return candidate;
-  }
-  return `profile-${Date.now()}`;
-};
-
 export const readProfileForm = () => ({
   engine: document.getElementById('npEngine')?.value || null,
   template: document.getElementById('npTemplate')?.value || null,
@@ -447,7 +439,7 @@ export function openModal(template = null, draft = null) {
           id: 'npName',
           label: t('Profile name'),
           placeholder: t('for example Facebook Shop 1'),
-          value: d.name ?? (template ? `${nameOf(template)}-copy` : suggestedName()),
+          value: d.name ?? (template ? copyName(nameOf(template)) : freeName(state.profiles)),
           hint: t('Any name you like, spaces included. You can rename it later.'),
         })}
         <div>

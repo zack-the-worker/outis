@@ -210,6 +210,15 @@ test('a display name can hold spaces and accents, and is cleaned before it is st
   }
 });
 
+test('two names that look the same are the same name, and a name must show something', () => {
+  // Pasted text can carry zero-width characters: "Shop" twice in the list would send a person into the wrong accounts.
+  assert.ok(L.sameName('Sh\u200Bop', 'shop'));
+  assert.ok(L.sameName('Sh\u00ADop\u2060', 'Shop'));
+  assert.ok(!L.sameName('Shop', 'Shop 2'));
+  assert.equal(L.cleanName('\u3164'), null, 'a Hangul filler counts as a letter but draws nothing');
+  assert.equal(L.cleanName('\u{1F468}\u200D\u{1F4BB} dev'), '\u{1F468}\u200D\u{1F4BB} dev', 'a joined emoji stays whole');
+});
+
 test('a bad name edited into profiles.json by hand never stops the profile from opening', () => {
   assert.deepEqual(L.normalizeConf({ name: 'a\nb', locale: 'ja-JP' }, { strict: false }), { locale: 'ja-JP' });
 });
@@ -226,5 +235,8 @@ test('idFromName: a plain name is the id itself, any other becomes a safe folder
   assert.equal(L.idFromName('Facebook Shop 1', ['Facebook-Shop-1', 'facebook-shop-1-2']), 'facebook-shop-1-3', 'macOS and Windows folders ignore case');
   assert.equal(L.idFromName('Tmp one', []), 'profile-tmp-one', '"tmp-" belongs to temporary profiles');
   assert.ok(L.idFromName('ö' + ' a'.repeat(31), ['o' + '-a'.repeat(31)]).length <= 64);
+  // Windows opens the device instead of a folder with one of these names, whatever the extension.
+  for (const [n, id] of [['C\u00f4n', 'profile-con'], ['AUX', 'profile-aux'], ['com1', 'profile-com1'], ['nul.txt', 'nul-txt']]) assert.equal(L.idFromName(n, []), id);
+  assert.equal(L.idFromName('console', []), 'console');
   for (const n of ['../../etc', '-x', 'a/b', '. .', '--flag x']) assert.ok(L.isValidName(L.idFromName(n, [])), n);
 });

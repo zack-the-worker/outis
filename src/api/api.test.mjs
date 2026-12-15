@@ -46,6 +46,7 @@ const fake = {
   saveConf: (name, conf) => void (store[name] = conf),
   createProfile: async (name, conf, opts = {}) => {
     cloned.push([name, opts.template]);
+    if (opts.template && gate) await gate;
     if (opts.template === 'broken') throw new Error('cp: no space left on device');
     store[name] = conf;
   },
@@ -201,6 +202,25 @@ test('create profile: a name with spaces gets its own safe id and is returned as
   // Two names that differ only in case are one folder on macOS, and one profile to a person.
   assert.deepEqual([(await call('POST', '/profiles', { name: 'facebook shop 1' })).body.error.code, (await call('POST', '/profiles', { name: 'P1' })).body.error.code], ['exists', 'exists']);
   assert.equal((await call('POST', '/profiles', { name: 'Tmp-x y' })).body.error.code, 'invalid_name');
+});
+
+test('create profile: a name is taken while its profile is still being cloned', async () => {
+  // A clone takes seconds, and the name reaches profiles.json only at its end: a second press must not make a twin.
+  let open;
+  gate = new Promise((r) => (open = r));
+  const first = call('POST', '/profiles', { name: 'Shop US 01', template: 'p1' });
+  while (!cloned.length) await new Promise((r) => setTimeout(r, 5));
+  const second = await call('POST', '/profiles', { name: 'shop us 01' });
+  const renamed = await call('PATCH', '/profiles/p1', { name: 'Shop US 01' });
+  const other = await call('POST', '/profiles', { name: 'Shop US-01' });
+  open();
+  assert.equal((await first).body.id, 'shop-us-01');
+  assert.deepEqual([second.status, renamed.status], [409, 409]);
+  assert.equal(other.body.id, 'shop-us-01-2', 'another name never lands in the folder being written');
+  gate = null;
+  store.broken = {};
+  assert.equal((await call('POST', '/profiles', { name: 'Shop X 1', template: 'broken' })).status, 500);
+  assert.equal((await call('POST', '/profiles', { name: 'Shop X 1' })).status, 201, 'a failed clone frees the name');
 });
 
 test('rename: only the name changes; the id, settings and running session stay', async () => {

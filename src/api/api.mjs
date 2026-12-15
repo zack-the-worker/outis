@@ -723,7 +723,7 @@ export function createApi({
   async function create(body) {
     const { name: given, template, ...rest } = body;
     const name = freeName(given);
-    const id = lib.idFromName(name, lib.listProfileNames().flatMap((n) => [n, lib.confOf(n).name ?? n]));
+    const id = lib.idFromName(name, knownNames().flat());
     // template is used once at creation, not a durable setting, so it does not live in profiles.json.
     if (template != null) {
       checkTemplate(template);
@@ -736,14 +736,22 @@ export function createApi({
       }
     }
     const conf = consistent(validConf(name === id ? rest : { ...rest, name }));
+    creating.set(id, name);
     try {
       await lib.createProfile(id, conf, { template: template ?? undefined });
     } catch (e) {
       throw new HttpError(500, 'clone_failed', e.message);
+    } finally {
+      creating.delete(id);
     }
     broadcast('create');
     return view(id);
   }
+
+  // id -> name of the profiles being created: a clone takes seconds, and profiles.json gets the name only at its end.
+  const creating = new Map();
+  /** [id, name] of every profile, the ones still being created included. */
+  const knownNames = () => [...new Map([...lib.listProfileNames().map((n) => [n, lib.confOf(n).name ?? n]), ...creating])];
 
   /**
    * A cleaned display name nobody else uses, as a name or as an id. Two profiles answering to one name would send a
@@ -757,9 +765,8 @@ export function createApi({
     if (lib.isReservedName(name)) {
       throw new HttpError(400, 'invalid_name', 'Names starting with "tmp-" are reserved for temp profiles (POST /temp-profiles)');
     }
-    for (const other of lib.listProfileNames()) {
+    for (const [other, shown] of knownNames()) {
       if (other === self) continue;
-      const shown = lib.confOf(other).name ?? other;
       if (lib.sameName(shown, name)) throw new HttpError(409, 'exists', `Profile "${shown}" already exists`);
       if (lib.sameName(other, name)) throw new HttpError(409, 'exists', `"${other}" is the id of the profile named "${shown}"; pick another name`);
     }
