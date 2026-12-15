@@ -1,0 +1,61 @@
+# The order here follows the damage done if something is committed by mistake, not the alphabet.
+
+# ── 1. Secrets. Committing one by mistake leaks it for good: deleting it in a later commit does not
+#    undo that, the history is still there and copies already sit on other people's machines.
+#    Rotating the password/token is the only real fix.
+.api-token
+proxies.json
+profiles.json
+*.json.tmp
+# The credential vault: encrypted, but still what an attacker needs to brute-force the master password offline.
+# The state file and audit log hold no secret values, but they reveal which account runs on which profile.
+credentials.json
+# The key that opens the vault when the user chose no vault password and there is no keystore: leaking this file
+# together with credentials.json leaks everything.
+.vault-key
+credential-state.json
+credential-audit.log
+# Vault export files (encrypted with a passphrase) and encrypted profile archives.
+outis-credentials-*.json
+*.tar.sbenc
+*.tar.dec
+
+# Profile directories: cookies, login tokens and browsing history of real accounts.
+# This is the most sensitive thing in this repo as far as privacy goes.
+profiles/
+# Files a profile downloaded and data a workflow wrote (writeData): both come from logged-in accounts.
+downloads/
+exports/
+
+# ── 2. This machine, not the project. Holds absolute paths into one person's home directory.
+.mcp.json
+**/.claude/.cc-writes/
+# Claude Code preview-server config: ports and scratch data directories specific to this machine.
+.claude/launch.json
+
+# ── 3. Built from source. Rebuild with:
+#      npm install && npm run ui:build && node desktop/prepare.mjs && cargo build
+node_modules/
+ui/dist/
+desktop/payload/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/schemas/
+forwarder/target/
+
+# fingerprint-chromium downloaded on first launch (src/engine/engines.mjs, ~370 MB unpacked). Re-downloaded when missing.
+engines/
+
+# The 147 MB Node binary copied in to package the .app. Binaries do not belong in git.
+desktop/src-tauri/binaries/
+
+# ── 4. Measurement results (44 MB of screenshots + JSON from check.mjs). They stay on disk as they are, they just
+#      do not go into git. To keep one, force it: git add -f out/chrome/p1
+out/
+
+# Working directory at runtime
+run/
+# Port the Local API is listening on (src/api/api.mjs writes it, src/mcp/mcp.mjs reads it)
+.api-port
+
+# ── 5. macOS junk
+.DS_Store

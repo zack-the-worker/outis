@@ -1,0 +1,10 @@
+/* Tailwind entry point. Build:  npm run ui:build  (or ui:watch)
+   Order matters: tailwind first, then tokens, then component recipes. */
+@import "tailwindcss";
+
+/* Scan classes in the HTML and the JS components. */
+@source "../index.html";
+@source "../lib/**/*.mjs";
+
+@import "./theme.css";
+@import "./components.css";

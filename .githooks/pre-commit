@@ -1,0 +1,9 @@
+#!/bin/sh
+# Blocks a commit that adds a secret. Enable once per clone with: npm run hooks:install
+# Uses the same rules as CI (.betterleaks.toml). CI scans the whole history anyway, so a missing binary only warns.
+# Skip in an emergency with `git commit --no-verify`, then rotate whatever leaked.
+if ! command -v betterleaks >/dev/null 2>&1; then
+  echo "pre-commit: betterleaks is not installed, skipping the secret scan (brew install betterleaks)" >&2
+  exit 0
+fi
+exec betterleaks git --pre-commit --staged --redact --no-banner -c "$(git rev-parse --show-toplevel)/.betterleaks.toml" .

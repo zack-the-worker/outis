@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Outis</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./dist/app.css" />
+
+    <!-- src/api/api.mjs replaces the token and version placeholders just below when it serves this page. Opened
+         with another static server they stay as is, and the UI says it must be opened from the Local API.
+         Do not write those placeholders anywhere else in this file. -->
+    <script>
+      window.__API__ = { token: '%API_TOKEN%', base: '', version: '%APP_VERSION%' };
+      try {
+        if (localStorage.getItem('outis.theme') === 'light') document.documentElement.classList.add('light');
+      } catch (e) {}
+      // The desktop shell opens the page with ?app=1. Set the flag here, before painting, so there is no
+      // flash of the fake window before it disappears. titlebar=overlay (macOS only): the real traffic lights float
+      // over the page, so the sidebar must leave room; Windows and Linux keep a normal title bar above the page.
+      const q = new URLSearchParams(location.search);
+      if (q.has('app')) document.documentElement.dataset.shell = 'app';
+      if (q.has('app') && q.get('titlebar') === 'overlay') document.documentElement.dataset.titlebar = 'overlay';
+    </script>
+  </head>
+
+  <body class="min-h-screen flex items-center justify-center p-2 sm:p-3 lg:p-4">
+    <div id="appFrame" class="w-full max-w-[1480px] relative flex flex-col items-center">
+      <!-- Main window (L1) -->
+      <div
+        class="spatial-window w-full lg:h-[calc(100vh-4rem)] lg:max-h-[960px] min-h-[600px] rounded-window flex flex-col lg:flex-row overflow-hidden relative"
+      >
+        <!-- Sidebar (L2) -->
+        <aside class="spatial-sidebar w-full lg:w-[248px] shrink-0 flex flex-col justify-between p-3.5 lg:p-4 z-20">
+          <div>
+            <div class="flex items-center justify-between lg:justify-start gap-3.5 px-1.5 pt-1 pb-5">
+              <div class="flex items-center gap-2" aria-label="Window controls">
+                <span class="w-3 h-3 rounded-full bg-[#FF5F56] border border-black/15"></span>
+                <span class="w-3 h-3 rounded-full bg-[#FFBD2E] border border-black/15"></span>
+                <span class="w-3 h-3 rounded-full bg-[#27C93F] border border-black/15"></span>
+              </div>
+              <div class="flex items-center gap-2 lg:ml-2">
+                <!-- Ram's horn: Odysseus called himself "Outis" and clung to the underside of a ram to escape
+                     the Cyclops' cave. Four consecutive half circles of growing radius. Same shape as
+                     desktop/make-icon.mjs; change one and change the other. -->
+                <svg class="brand-mark" viewBox="14 16.5 36 36" aria-hidden="true">
+                  <path d="M34 32A2 2 0 0 1 38 32A5 5 0 0 1 28 32A9 9 0 0 1 46 32A14 14 0 0 1 18 32" />
+                </svg>
+                <span class="wordmark">Outis</span>
+                <span id="appVersion" class="text-xs text-ink-3 tabular-nums self-end pb-0.5"></span>
+              </div>
+            </div>
+
+            <nav
+              id="sidebarNav"
+              aria-label="Main navigation"
+              class="flex lg:flex-col gap-1 overflow-x-auto pb-1 lg:pb-0 tabular-nums"
+            ></nav>
+          </div>
+
+          <div class="hidden lg:flex flex-col gap-3 pt-4 border-t border-line">
+            <!-- Button that installs MCP for AI apps: sits above the theme picker, see openMcpInstall() in lib/app/mcp.mjs. -->
+            <div id="mcpInstall"></div>
+
+            <div id="themeSwitch"></div>
+
+            <div id="langSwitch" class="flex gap-1.5"></div>
+
+            <div id="engineStatus" class="px-2 py-1.5 flex items-center justify-between gap-2 text-sm text-ink-2"></div>
+          </div>
+        </aside>
+
+        <!-- Work area. The drawer sits next to <main>, not inside it: <main> is the scrolling region,
+             and an absolute drawer inside it would stick to the top of the content and scroll away. -->
+        <div class="flex-1 min-w-0 min-h-0 flex flex-col relative">
+        <main class="flex-1 flex flex-col min-w-0 min-h-0 overflow-y-auto px-4 pt-4 pb-14 sm:px-5 sm:pt-5 sm:pb-16">
+          <div id="apiBanner" class="hidden mb-4"></div>
+
+          <section id="view-profiles" class="w-full">
+            <div id="profilesHeader"></div>
+            <div id="profilesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+          </section>
+
+          <section id="view-sessions" class="w-full hidden">
+            <div id="sessionsHeader"></div>
+            <div id="sessionStats" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 tabular-nums"></div>
+            <div id="sessionsList" class="space-y-2 tabular-nums"></div>
+          </section>
+
+          <section id="view-workflows" class="w-full hidden">
+            <div id="workflowsHeader"></div>
+            <div id="workflowsList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+          </section>
+
+          <section id="view-gallery" class="w-full hidden"></section>
+        </main>
+
+          <!-- Drawer (L3) -->
+          <div
+            id="drawerBackdrop"
+            data-action="close-drawer"
+            class="hidden absolute inset-0 bg-black/35 backdrop-blur-[2px] z-30"
+          ></div>
+          <aside
+            id="detailDrawer"
+            aria-label="Profile settings"
+            class="spatial-drawer hidden absolute top-2.5 right-2.5 bottom-2.5 w-[calc(100%-20px)] sm:w-[420px] rounded-panel p-4 sm:p-5 z-40 flex-col overflow-y-auto"
+          ></aside>
+        </div>
+      </div>
+
+      <!-- Floating ornament overlapping the bottom edge of the window (L3) -->
+      <div
+        id="ornamentBar"
+        aria-label="Process status"
+        class="spatial-ornament -mt-[20px] h-[40px] pl-4 pr-1.5 rounded-full flex items-center gap-3 z-30 tabular-nums"
+      >
+        <div class="flex items-center gap-2">
+          <span class="relative flex h-2 w-2">
+            <span
+              id="ornamentPulse"
+              class="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"
+            ></span>
+            <span id="ornamentDot" class="relative inline-flex rounded-full h-2 w-2 bg-accent"></span>
+          </span>
+          <span id="ornamentRunning" class="text-sm font-semibold text-ink">0 running</span>
+        </div>
+        <div class="w-px h-4 bg-line"></div>
+        <div id="ornamentRam" class="text-sm font-medium text-ink-2">0 MB RAM</div>
+        <div id="ornamentStop"></div>
+      </div>
+    </div>
+
+    <!-- Three-dot dropdown (L3) -->
+    <div id="cardMenu" class="spatial-drawer hidden fixed w-[200px] rounded-menu p-1 z-50"></div>
+
+    <!-- Modal (L3) -->
+    <div
+      id="modalRoot"
+      class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm items-center justify-center p-4"
+      data-action="close-modal"
+    ></div>
+
+    <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <script type="module" src="./lib/app.mjs"></script>
+  </body>
+</html>

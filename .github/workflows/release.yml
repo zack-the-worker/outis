@@ -1,0 +1,233 @@
+name: Release
+
+# Publishes a GitHub release each time a push to main (a merged pull request) carries a version that has no tag yet.
+# The version is the one in package.json: bump it in the pull request with `npm run release:bump -- <x.y.z>`
+# (scripts/release.mjs), which sets it in every manifest and moves the [Unreleased] notes of CHANGELOG.md under it.
+# Those notes become the release notes. A merge that leaves the version alone builds and publishes nothing.
+#
+# The desktop app is built on each OS's own runner (Tauri cannot cross-compile the webview shell); the release gets
+# every installer plus SHA256SUMS, tagged v<version> on the merged commit. Run the workflow by hand (workflow_dispatch)
+# to build the installers as artifacts only; on main with an unreleased version it publishes as well.
+#
+# Signing is optional and switched on by repository secrets; without them the installers are built unsigned. This
+# project has no Apple Developer ID and ships its macOS app unsigned; the APPLE_* secrets are for a fork that has one:
+#   macOS   APPLE_CERTIFICATE (base64 .p12), APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY  -> signed
+#           + APPLE_ID, APPLE_PASSWORD (app-specific), APPLE_TEAM_ID                              -> notarized
+#   Windows WINDOWS_CERTIFICATE (base64 .pfx), WINDOWS_CERTIFICATE_PASSWORD                       -> Authenticode
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release run at a time, never cancelled: two quick merges must not race to create the same tag, and a build
+# half-way through publishing must finish. GitHub keeps only the newest waiting run, so when merges pile up a bump can
+# be released from a later commit of main (with that commit's changes); the tag check below still releases it once.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # `check` fails when a manifest disagrees with package.json or CHANGELOG.md has no section for the version
+      # (npm test checks the same in the pull request). A tag that already exists means this version is out.
+      - name: Read the version and look for its tag
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node scripts/release.mjs check)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$version" --silent 2>/dev/null; then
+            echo "v$version is already released; nothing to publish"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_REF" = refs/heads/main ]; then
+            echo "v$version has no tag yet; building and publishing it"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # The installers are published at once, so the commit being released must pass the unit tests first: two pull
+  # requests that are green on their own can still break each other once both are merged.
+  test:
+    name: Test before release
+    needs: version
+    if: needs.version.outputs.release == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      # Pinned to a commit (a third-party action runs with this job's token); Dependabot keeps the pin current.
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - name: Build forwarder
+        run: cargo build --release
+        working-directory: forwarder
+      - run: npm ci
+      - run: npm run ui:build
+      - run: npm test
+        env:
+          OUTIS_DATA_DIR: ${{ runner.temp }}/outis-test
+
+  build:
+    name: Desktop (${{ matrix.name }})
+    needs: [version, test]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS arm64
+            os: macos-latest
+          - name: Windows x64
+            os: windows-latest
+          # The oldest supported Ubuntu runner: the .deb and AppImage then run on the widest range of glibc versions.
+          - name: Linux x64
+            os: ubuntu-22.04
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      HAS_APPLE_CERT: ${{ secrets.APPLE_CERTIFICATE != '' }}
+      HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERTIFICATE != '' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      # Pinned to a commit (a third-party action runs with this job's token); Dependabot keeps the pin current.
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - name: Linux build dependencies (WebKitGTK, Secret Service)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev \
+            libdbus-1-dev pkg-config patchelf
+      - run: npm ci
+      - run: npm run ui:build
+      - name: Build forwarder
+        run: cargo build --release
+        working-directory: forwarder
+      # Copies this runner's own Node and forwarder in as the sidecars, so each installer carries binaries for its OS.
+      - run: npm run desktop:prepare
+
+      - name: Import Windows signing certificate
+        if: runner.os == 'Windows' && env.HAS_WINDOWS_CERT == 'true'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'cert.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          $pw = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
+          $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $pw
+          Remove-Item $pfx
+          $conf = @{ bundle = @{ windows = @{ certificateThumbprint = $cert.Thumbprint; digestAlgorithm = 'sha256'; timestampUrl = 'http://timestamp.digicert.com' } } } | ConvertTo-Json -Depth 5 -Compress
+          "TAURI_SIGN_CONF=$conf" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      # Tauri signs and notarizes by itself when the APPLE_* variables are set, so they are only passed when present:
+      # an empty APPLE_CERTIFICATE would make it try to import nothing and fail.
+      - name: Build (macOS, signed)
+        if: runner.os == 'macOS' && env.HAS_APPLE_CERT == 'true'
+        working-directory: desktop/src-tauri
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: npx tauri build
+      - name: Build
+        if: runner.os != 'macOS' || env.HAS_APPLE_CERT != 'true'
+        working-directory: desktop/src-tauri
+        run: |
+          if [ -n "${TAURI_SIGN_CONF:-}" ]; then npx tauri build --config "$TAURI_SIGN_CONF"; else npx tauri build; fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: outis-${{ runner.os }}
+          if-no-files-found: error
+          path: |
+            desktop/src-tauri/target/release/bundle/dmg/*.dmg
+            desktop/src-tauri/target/release/bundle/msi/*.msi
+            desktop/src-tauri/target/release/bundle/nsis/*.exe
+            desktop/src-tauri/target/release/bundle/deb/*.deb
+            desktop/src-tauri/target/release/bundle/rpm/*.rpm
+            desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+
+  release:
+    name: Publish GitHub release
+    needs: [version, test, build]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      # Each artifact keeps the bundle's per-format folders (dmg/, msi/, nsis/, deb/, rpm/, appimage/), so the
+      # installers are moved into one flat folder before they are hashed and attached.
+      - name: Collect the installers
+        run: |
+          mkdir release
+          # -n never overwrites: two installers with one name must fail the run, not silently drop one.
+          find dist -type f -exec mv -n -t release {} +
+          if [ -n "$(find dist -type f)" ]; then
+            echo "::error::installers with the same file name:"; find dist -type f; exit 1
+          fi
+          ls -l release
+      - name: Checksums
+        working-directory: release
+        run: sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - name: Release notes from CHANGELOG.md
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: node scripts/release.mjs notes "$VERSION" > "$RUNNER_TEMP/notes.md"
+      # The tag is created on the merged commit by this call; a tag pushed with the workflow token starts no other run.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Outis v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest

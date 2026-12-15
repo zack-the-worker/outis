@@ -1,0 +1,62 @@
+{
+  "name": "outis",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lightweight multi-profile browser for automation and AI agents: isolated profiles, per-profile proxies, credential vault, workflows and an MCP server",
+  "license": "MIT",
+  "author": "Zack (https://github.com/zack-the-worker)",
+  "homepage": "https://github.com/zack-the-worker/outis#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zack-the-worker/outis.git"
+  },
+  "bugs": {
+    "url": "https://github.com/zack-the-worker/outis/issues"
+  },
+  "keywords": [
+    "browser",
+    "automation",
+    "chrome",
+    "cdp",
+    "mcp",
+    "ai-agent",
+    "proxy",
+    "multi-profile"
+  ],
+  "type": "module",
+  "scripts": {
+    "api": "node src/api/api.mjs",
+    "ui": "node src/api/api.mjs --ui",
+    "dev": "node scripts/dev.mjs",
+    "mcp": "node src/mcp/mcp.mjs",
+    "test": "node --test \"src/**/*.test.mjs\" \"ui/lib/*.test.mjs\" forwarder/test.mjs \"test/*.test.mjs\"",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=89 --test-coverage-branches=83 --test-coverage-functions=82 \"src/**/*.test.mjs\" \"ui/lib/*.test.mjs\" forwarder/test.mjs \"test/*.test.mjs\"",
+    "ui:build": "tailwindcss -i ui/src/app.css -o ui/dist/app.css --minify",
+    "ui:watch": "tailwindcss -i ui/src/app.css -o ui/dist/app.css --watch",
+    "hooks:install": "git config core.hooksPath .githooks",
+    "secrets": "betterleaks git --no-banner --redact -c .betterleaks.toml .",
+    "release:bump": "node scripts/release.mjs bump",
+    "desktop:prepare": "node desktop/prepare.mjs",
+    "desktop:dev": "cd desktop/src-tauri && tauri dev",
+    "desktop:build": "cd desktop/src-tauri && tauri build",
+    "shop": "node e2e/shop.mjs",
+    "e2e:workflow": "OUTIS_DATA_DIR=${OUTIS_DATA_DIR:-/tmp/sb-e2e} node e2e/e2e-workflow.mjs",
+    "e2e:ops": "OUTIS_DATA_DIR=${OUTIS_DATA_DIR:-/tmp/sb-e2e} node e2e/e2e-ops.mjs",
+    "e2e:login": "OUTIS_DATA_DIR=${OUTIS_DATA_DIR:-/tmp/sb-e2e} node e2e/e2e-login.mjs",
+    "e2e:tools": "OUTIS_DATA_DIR=${OUTIS_DATA_DIR:-/tmp/sb-e2e-tools} node e2e/e2e-tools.mjs",
+    "e2e:proxy": "node e2e/e2e-proxy.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.5.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.5.0",
+    "@tailwindcss/cli": "^4.3.5",
+    "@tauri-apps/cli": "^2.13.0",
+    "tailwindcss": "^4.3.5"
+  }
+}

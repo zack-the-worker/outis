@@ -1,0 +1,297 @@
+/* =============================================================================
+   THEME — tokens of the "Outis" spatial design system
+   Derived from the spatial_browser_profile_manager.html mockup (deleted; see ui/README.md).
+
+   Three layers:
+     1. Raw CSS variables  (:root = dark, html.light = light)  -> change with the theme
+     2. @theme inline      (colours, shadows mapped to Tailwind) -> generates utilities
+     3. @theme             (radii, type, control heights)        -> utilities read the variable,
+                                                                    so an area can redefine its density
+
+   Because @theme uses `inline`, Tailwind emits `var(--...)` instead of freezing the
+   value at build time, so `bg-card`, `text-ink`, `shadow-window`... change by themselves when the
+   `light` class is added to or removed from <html>. No `dark:` needed for colours.
+   ========================================================================== */
+
+/* -----------------------------------------------------------------------------
+   1. TOKENS — DARK (default)
+   -------------------------------------------------------------------------- */
+:root {
+  /* Environment: the outermost background, behind the window */
+  --env-bg: #11151a;
+  --env-grad-1: rgba(58, 74, 92, 0.34);
+  --env-grad-2: rgba(36, 48, 58, 0.36);
+  --env-linear: linear-gradient(155deg, #171d24 0%, #101419 52%, #0b0e12 100%);
+
+  /* L1 surface — glass window */
+  --win-bg: rgba(27, 31, 37, 0.82);
+  --win-border: rgba(255, 255, 255, 0.12);
+  --win-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --win-shadow: 0 34px 90px -14px rgba(0, 0, 0, 0.68), 0 10px 28px -6px rgba(0, 0, 0, 0.45);
+
+  /* L2 surface — sidebar, cards */
+  --sidebar-bg: rgba(18, 21, 26, 0.48);
+  --divider: rgba(255, 255, 255, 0.085);
+  --card-bg: rgba(255, 255, 255, 0.038);
+  --card-bg-hover: rgba(255, 255, 255, 0.062);
+  --card-border: rgba(255, 255, 255, 0.095);
+  --card-border-hover: rgba(255, 255, 255, 0.17);
+  --card-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+
+  /* L3 surface — drawer, modal, menu (float above the content) */
+  --drawer-bg: rgba(31, 36, 43, 0.94);
+  --drawer-border: rgba(255, 255, 255, 0.15);
+  --drawer-shadow: -18px 24px 64px rgba(0, 0, 0, 0.62);
+
+  /* L3 surface — ornament, toast (float above everything, fully rounded) */
+  --ornament-bg: rgba(32, 37, 45, 0.88);
+  /* The combobox list must be OPAQUE: it floats right over the other fields of the same form, and seeing
+     the labels underneath through it makes no entry readable. */
+  --combo-bg: #242a32;
+  --ornament-border: rgba(255, 255, 255, 0.16);
+  --ornament-shadow: 0 18px 42px -6px rgba(0, 0, 0, 0.62);
+
+  /* Recessed surface — inputs, segmented track */
+  --recessed-bg: rgba(0, 0, 0, 0.28);
+  --recessed-border: rgba(255, 255, 255, 0.1);
+  --recessed-focus: rgba(163, 201, 110, 0.65);
+
+  /* Shared hover overlay — replaces `hover:bg-white/5`, which is wrong in light mode */
+  --hover-wash: rgba(255, 255, 255, 0.05);
+  --hover-wash-strong: rgba(255, 255, 255, 0.12);
+
+  /* Text */
+  --txt-primary: rgba(255, 255, 255, 0.96);
+  --txt-secondary: rgba(255, 255, 255, 0.68);
+  --txt-tertiary: rgba(255, 255, 255, 0.46);
+
+  /* Accent — matcha */
+  --accent: #a3c96e;
+  --accent-hover: #b2d67e;
+  --accent-ink: #0f170a;
+  --accent-soft-bg: rgba(163, 201, 110, 0.16);
+  --accent-soft-border: rgba(163, 201, 110, 0.34);
+  --accent-soft-txt: #b8dc86;
+
+  /* Danger — coral pink, used for Stop (not for "delete permanently") */
+  --danger: #ef5f5f;
+  --danger-soft-bg: rgba(239, 95, 95, 0.16);
+  --danger-soft-border: rgba(239, 95, 95, 0.38);
+  --danger-soft-txt: #ff9b9b;
+  --danger-hover-bg: rgba(239, 95, 95, 0.28);
+  --danger-hover-border: rgba(239, 95, 95, 0.55);
+  --danger-hover-txt: #ffd1d1;
+
+  /* Warn */
+  --warn-soft-bg: rgba(235, 169, 68, 0.16);
+  --warn-soft-border: rgba(235, 169, 68, 0.36);
+  --warn-soft-txt: #f6c16b;
+
+  /* Shared shadow of every button with a background (primary, start, stop, secondary) and of the
+     selected item (.chip-active, .nav-item.is-active). */
+  --btn-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+
+  /* Level 4 button — secondary */
+  --btn-sec-bg: rgba(255, 255, 255, 0.11);
+  --btn-sec-hover: rgba(255, 255, 255, 0.17);
+  --btn-sec-border: rgba(255, 255, 255, 0.22);
+
+  /* Level 2 button — start on a card */
+  --btn-start-bg: rgba(255, 255, 255, 0.14);
+  --btn-start-border: rgba(255, 255, 255, 0.25);
+  --btn-start-txt: #ffffff;
+  --btn-start-icon: #a3c96e;
+
+  /* Level 5 — chip selected in a segmented control / nav */
+  --chip-active-bg: rgba(255, 255, 255, 0.16);
+  --chip-active-border: rgba(255, 255, 255, 0.25);
+
+  /* Scrollbar */
+  --scrollbar-thumb: rgba(148, 163, 184, 0.25);
+  --scrollbar-thumb-hover: rgba(148, 163, 184, 0.42);
+}
+
+/* -----------------------------------------------------------------------------
+   2. TOKEN — LIGHT
+   Only overrides values. Do not declare new tokens here: any token present in dark
+   must be present in light, otherwise it falls back to the dark value and shows the wrong colour.
+   -------------------------------------------------------------------------- */
+html.light {
+  --env-bg: #e5ebf2;
+  --env-grad-1: rgba(255, 255, 255, 0.85);
+  --env-grad-2: rgba(188, 204, 222, 0.55);
+  --env-linear: linear-gradient(155deg, #eef3f8 0%, #e1e8f0 52%, #d6dfea 100%);
+
+  --win-bg: rgba(248, 250, 252, 0.8);
+  --win-border: rgba(15, 23, 42, 0.11);
+  --win-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --win-shadow: 0 30px 75px -14px rgba(15, 23, 42, 0.18), 0 8px 24px -6px rgba(15, 23, 42, 0.08);
+
+  --sidebar-bg: rgba(236, 241, 247, 0.65);
+  --divider: rgba(15, 23, 42, 0.085);
+  --card-bg: rgba(255, 255, 255, 0.72);
+  --card-bg-hover: rgba(255, 255, 255, 0.94);
+  --card-border: rgba(15, 23, 42, 0.09);
+  --card-border-hover: rgba(15, 23, 42, 0.17);
+  --card-bevel: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+  --drawer-bg: rgba(250, 252, 255, 0.94);
+  --drawer-border: rgba(15, 23, 42, 0.12);
+  --drawer-shadow: -14px 20px 50px rgba(15, 23, 42, 0.14);
+
+  --ornament-bg: rgba(255, 255, 255, 0.9);
+  --combo-bg: #ffffff;
+  --ornament-border: rgba(15, 23, 42, 0.13);
+  --ornament-shadow: 0 14px 34px -6px rgba(15, 23, 42, 0.16);
+
+  --recessed-bg: rgba(15, 23, 42, 0.055);
+  --recessed-border: rgba(15, 23, 42, 0.11);
+  --recessed-focus: rgba(108, 148, 54, 0.65);
+
+  --hover-wash: rgba(15, 23, 42, 0.045);
+  --hover-wash-strong: rgba(15, 23, 42, 0.09);
+
+  --txt-primary: #0f172a;
+  --txt-secondary: #475569;
+  --txt-tertiary: #64748b;
+
+  --accent: #7fa84b;
+  --accent-hover: #8bb556;
+  --accent-ink: #ffffff;
+  --accent-soft-bg: rgba(127, 168, 75, 0.15);
+  --accent-soft-border: rgba(127, 168, 75, 0.35);
+  --accent-soft-txt: #3f6212;
+
+  --danger: #dc2626;
+  --danger-soft-bg: rgba(220, 38, 38, 0.1);
+  --danger-soft-border: rgba(220, 38, 38, 0.28);
+  --danger-soft-txt: #b91c1c;
+  --danger-hover-bg: rgba(220, 38, 38, 0.17);
+  --danger-hover-border: rgba(220, 38, 38, 0.45);
+  --danger-hover-txt: #991b1b;
+
+  --warn-soft-bg: rgba(217, 119, 6, 0.12);
+  --warn-soft-border: rgba(217, 119, 6, 0.3);
+  --warn-soft-txt: #b45309;
+
+  --btn-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+
+  --btn-sec-bg: #ffffff;
+  --btn-sec-hover: #f8fafc;
+  --btn-sec-border: rgba(15, 23, 42, 0.15);
+
+  --btn-start-bg: #ffffff;
+  --btn-start-border: rgba(15, 23, 42, 0.16);
+  --btn-start-txt: #0f172a;
+  --btn-start-icon: #659230;
+
+  --chip-active-bg: #ffffff;
+  --chip-active-border: rgba(15, 23, 42, 0.14);
+
+  --scrollbar-thumb: rgba(71, 85, 105, 0.22);
+  --scrollbar-thumb-hover: rgba(71, 85, 105, 0.38);
+}
+
+/* -----------------------------------------------------------------------------
+   3. MAP TO TAILWIND
+   `inline` = emits var(), does not freeze the value -> utilities change with the theme.
+   -------------------------------------------------------------------------- */
+@theme inline {
+  /* --- Background / border colours ---------------------------------------- */
+  --color-env: var(--env-bg);
+  --color-window: var(--win-bg);
+  --color-sidebar: var(--sidebar-bg);
+  --color-card: var(--card-bg);
+  --color-card-hover: var(--card-bg-hover);
+  --color-drawer: var(--drawer-bg);
+  --color-ornament: var(--ornament-bg);
+  --color-recessed: var(--recessed-bg);
+  --color-wash: var(--hover-wash);
+  --color-wash-strong: var(--hover-wash-strong);
+
+  --color-line: var(--divider);
+  --color-line-window: var(--win-border);
+  --color-line-card: var(--card-border);
+  --color-line-card-hover: var(--card-border-hover);
+  --color-line-drawer: var(--drawer-border);
+  --color-line-ornament: var(--ornament-border);
+  --color-line-recessed: var(--recessed-border);
+
+  /* --- Text ---------------------------------------------------------------- */
+  --color-ink: var(--txt-primary);
+  --color-ink-2: var(--txt-secondary);
+  --color-ink-3: var(--txt-tertiary);
+
+  /* --- Semantic ------------------------------------------------------------ */
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft-bg);
+  --color-accent-soft-line: var(--accent-soft-border);
+  --color-accent-soft-ink: var(--accent-soft-txt);
+
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft-bg);
+  --color-danger-soft-line: var(--danger-soft-border);
+  --color-danger-soft-ink: var(--danger-soft-txt);
+
+  --color-warn-soft: var(--warn-soft-bg);
+  --color-warn-soft-line: var(--warn-soft-border);
+  --color-warn-soft-ink: var(--warn-soft-txt);
+
+  /* --- Shadows ------------------------------------------------------------- */
+  --shadow-window: var(--win-bevel), var(--win-shadow);
+  --shadow-drawer: var(--win-bevel), var(--drawer-shadow);
+  --shadow-ornament: var(--win-bevel), var(--ornament-shadow);
+  --shadow-card: var(--card-bevel);
+}
+
+/* -----------------------------------------------------------------------------
+   4. SIZE TOKENS — not `inline`
+   Here the utilities read the variable (`.h-ctl-md { height: var(--spacing-ctl-md) }`) instead of a
+   frozen value, so one area can set its own density by redefining the variables on its container.
+   The sidebar does exactly that (see `.spatial-sidebar` in components.css).
+   -------------------------------------------------------------------------- */
+@theme {
+  /* --- Radii: 6 steps, no arbitrary values -------------------------------- */
+  --radius-window: 22px;
+  --radius-panel: 18px;
+  --radius-card: 14px;
+  --radius-menu: 12px;
+  --radius-tile: 10px;
+  --radius-field: 9px;
+
+  /* --- Type scale: 7 steps ------------------------------------------------ */
+  --text-display: 21px;
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -0.022em;
+  --text-title: 17px;
+  --text-title--line-height: 1.25;
+  --text-title--letter-spacing: -0.015em;
+  --text-heading: 14.5px;
+  --text-heading--line-height: 1.3;
+  --text-heading--letter-spacing: -0.015em;
+  --text-body: 13px;
+  --text-body--line-height: 1.45;
+  --text-sm: 12px;
+  --text-sm--line-height: 1.4;
+  --text-xs: 11.5px;
+  --text-xs--line-height: 1.35;
+  --text-micro: 11px;
+  --text-micro--line-height: 1.3;
+
+  /* --- Control heights: 4 steps ------------------------------------------- */
+  --spacing-ctl-lg: 34px; /* header, main CTA, inputs in forms */
+  --spacing-ctl-md: 32px; /* buttons on cards, sidebar nav, inputs in the drawer */
+  --spacing-ctl-sm: 28px; /* buttons in the ornament, secondary buttons in a row */
+  --spacing-ctl-xs: 24px; /* buttons inside a field */
+  --spacing-chip: 26px; /* chip inside a 34px-high recessed track */
+
+  /* --- Type -------------------------------------------------------------- */
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Dark is the default (no class). `light` is the variant.
+   Keep the `dark:` variant for cases that need to escape the tokens. */
+@custom-variant dark (&:where(:root:not(.light), :root:not(.light) *));

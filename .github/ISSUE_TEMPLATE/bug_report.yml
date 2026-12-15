@@ -1,0 +1,65 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Security issues go through [SECURITY.md](https://github.com/zack-the-worker/outis/blob/main/SECURITY.md), not here.
+        **Never paste** API tokens, proxy passwords, cookies, TOTP secrets or vault files. Mask them as `***`.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest steps that reproduce it. A workflow JSON or a Local API call is ideal.
+      placeholder: |
+        1. npm run ui
+        2. Create a profile with ...
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Launcher / profiles
+        - Proxy / forwarder
+        - Local API
+        - MCP server / agent tools
+        - Workflows
+        - Credentials / vault
+        - UI
+        - Desktop app
+        - Docs / skill
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Outis version or commit
+      placeholder: 1.0.0 or a commit SHA
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: OS and version (macOS, Windows or Linux distro), chip, fingerprint-chromium version (GET /engines), Node version.
+      placeholder: Windows 11 24H2, x64, fingerprint-chromium 150.0.7871.100, Node 24.2
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant output from the Local API or forwarder, with secrets removed.
+      render: text

@@ -1,0 +1,12 @@
+[package]
+name = "forwarder"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+
+# Deliberately no dependencies: std only, one pair of threads per connection.
+
+[profile.release]
+opt-level = "s"
+strip = true
+panic = "abort"

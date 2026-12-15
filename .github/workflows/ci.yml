@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to the same PR cancels the run that is now out of date.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    # Every supported OS runs the whole unit suite, so a macOS-only path cannot slip back in. Only Linux applies the
+    # coverage gate: the floors are tuned on one OS, and per-OS branches would make the figure differ between runners.
+    # The real-browser suites run in the e2e job below.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      # zstd is optional (gzip through Node's zlib is the fallback); installing it on Linux exercises the zstd path too.
+      - name: Install zstd
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zstd
+      - name: Build forwarder
+        run: cargo build --release
+        working-directory: forwarder
+      # The forwarder handles proxy credentials and raw sockets; keep it warning-free. (The Tauri shell is built by
+      # release.yml on each OS.)
+      - name: Clippy (forwarder)
+        if: runner.os == 'Linux'
+        run: cargo clippy --release --all-targets -- -D warnings
+        working-directory: forwarder
+      - run: npm ci
+      - run: npm run ui:build
+      # Runs exactly the tests of `npm test` (same globs; test/test-registry.test.mjs checks every test file is reached),
+      # plus the coverage gate: dropping below the floor fails the job.
+      - name: Test with coverage gate
+        if: runner.os == 'Linux'
+        run: npm run test:coverage
+        env:
+          OUTIS_DATA_DIR: ${{ runner.temp }}/outis-test
+      - name: Test
+        if: runner.os != 'Linux'
+        run: npm test
+        env:
+          OUTIS_DATA_DIR: ${{ runner.temp }}/outis-test
+
+  e2e:
+    name: E2E (${{ matrix.os }})
+    # The real-browser suites on the OSes nobody drives day to day: they download the pinned fingerprint-chromium build
+    # (150 on Linux/Windows) and run against the local demo shop, so no outside site or account is involved. macOS is
+    # covered by running the same suites locally on 148.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      # A data folder of its own: the suites create and delete profiles in it.
+      - name: Data folder
+        run: echo "OUTIS_DATA_DIR=$RUNNER_TEMP/outis-e2e" >> "$GITHUB_ENV"
+      - name: Build forwarder
+        run: cargo build --release
+        working-directory: forwarder
+      - run: npm ci
+      # Ubuntu 24.04 blocks the unprivileged user namespaces Chromium's sandbox needs; Xvfb is the display.
+      - name: Linux display
+        if: runner.os == 'Linux'
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb
+      - name: Cache the engine
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/outis-e2e/engines
+          key: fp-chromium-${{ runner.os }}-${{ hashFiles('src/engine/engines.mjs') }}
+      - name: Install fingerprint-chromium
+        run: echo "FP_CHROMIUM_BIN=$(node scripts/install-engine.mjs)" >> "$GITHUB_ENV"
+      # The local demo shop every suite drives (127.0.0.1:7788).
+      - name: Start the demo shop
+        run: |
+          node e2e/shop.mjs > "$RUNNER_TEMP/shop.log" 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:7788/ >/dev/null && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/shop.log"; exit 1
+      # A runner has no unlocked Secret Service, so Chrome's password manager would ask for a keyring prompt nobody can
+      # answer; the basic store skips it (CI only; the launcher never passes it). xvfb-run's default screen is 640x480
+      # at 8 bits, smaller than any window Outis opens.
+      - name: E2E suites (Linux)
+        if: runner.os == 'Linux'
+        env:
+          OUTIS_EXTRA_FLAGS: --password-store=basic
+        # Every suite runs even after one fails, so one run shows every failure.
+        run: |
+          failed=""
+          for s in ops workflow login tools; do
+            echo "::group::e2e:$s"
+            xvfb-run -a -s "-screen 0 1920x1080x24" node e2e/e2e-$s.mjs || failed="$failed $s"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then echo "::error::failed:$failed"; exit 1; fi
+      # node directly: the npm scripts set variables the POSIX way, which cmd.exe does not understand.
+      - name: E2E suites (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          failed=""
+          for s in ops workflow login tools; do
+            echo "::group::e2e:$s"
+            node e2e/e2e-$s.mjs || failed="$failed $s"
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then echo "::error::failed:$failed"; exit 1; fi

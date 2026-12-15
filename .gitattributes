@@ -1,0 +1,13 @@
+# Check out text files with LF on every OS. Windows runners and Git for Windows default to core.autocrlf=true, which
+# would turn the sources into CRLF and break parsers and tests that split on "\n" (SKILL.md front matter, for one).
+* text=auto eol=lf
+
+# Binary assets: never touch their bytes.
+*.png binary
+*.jpg binary
+*.mp4 binary
+*.ico binary
+*.icns binary
+*.xlsx binary
+*.gz binary
+*.zst binary

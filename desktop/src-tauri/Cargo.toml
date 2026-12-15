@@ -1,0 +1,41 @@
+[package]
+name = "outis"
+version = "1.0.0"
+description = "Outis desktop shell: isolated browser profile manager"
+license = "MIT"
+edition = "2021"
+rust-version = "1.77"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+# Credential store: the KEK lives in the OS keystore; the desktop shell fetches it and passes it to Node over stdin
+# (see docs/credentials.md). Each OS has its own backend; Linux uses the Secret Service (GNOME Keyring,
+# KWallet) over D-Bus; on a machine without that service Node falls back to the master password.
+getrandom = "0.4"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }
+
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
+
+# Only used to send SIGTERM (std only has kill() = SIGKILL, and with SIGKILL src/api/api.mjs has no time to
+# close the profiles' Chrome).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+# The desktop shell only starts the Node server and opens a webview, so binary size matters more than
+# compile speed. Optimise dependencies too and strip debug symbols.
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

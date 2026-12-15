@@ -1,0 +1,30 @@
+{
+  "name": "api-fill-form",
+  "description": "Read the name, price and id from a product page → call an API (GET + POST) with those values → use the response to fill the checkout form. Sample for the demo shop `node e2e/shop.mjs` (port 7788) and the jsonplaceholder API.",
+  "createdAt": "2026-12-06T00:00:00.000Z",
+  "updatedAt": "2026-12-06T00:00:00.000Z",
+  "steps": [
+    { "op": "navigate", "url": "http://127.0.0.1:7788/item/1" },
+    { "op": "extract", "what": "text", "target": { "role": "heading", "name": "Mechanical keyboard" }, "as": "product_name" },
+    { "op": "extract", "what": "text", "target": { "role": "paragraph", "text": "Price:" }, "as": "price" },
+    { "op": "script", "code": "location.pathname.split('/').pop()", "as": "item_id" },
+    { "op": "http", "url": "https://jsonplaceholder.typicode.com/users/{{out.item_id}}", "as": "user", "statusAs": "get_status" },
+    {
+      "op": "http",
+      "method": "POST",
+      "url": "https://jsonplaceholder.typicode.com/posts",
+      "headers": { "Content-Type": "application/json" },
+      "body": { "title": "{{out.product_name}}", "body": "{{out.price}}", "userId": "{{out.item_id}}" },
+      "as": "post",
+      "statusAs": "post_status"
+    },
+    { "op": "click", "target": { "role": "button", "name": "Add to cart" } },
+    { "op": "click", "target": { "role": "button", "name": "Checkout" } },
+    { "op": "type", "target": { "role": "textbox", "name": "Full name" }, "text": "{{out.user.name}}" },
+    {
+      "op": "type",
+      "target": { "role": "textbox", "name": "Address" },
+      "text": "{{out.user.address.street}}, {{out.user.address.city}}"
+    }
+  ]
+}

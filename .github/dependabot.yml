@@ -1,0 +1,70 @@
+# Dependabot version updates. Security updates are separate (repository Settings → Code security) and are not
+# delayed by the cooldown below.
+#
+# Cooldown: a freshly published release is the usual window for a hijacked package, so wait a few days before
+# proposing it. Minor and patch bumps are grouped to keep the PR count down; majors come one PR each because they
+# are the ones that need reading.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 5
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: deps
+    groups:
+      # Tauri's npm CLI must stay on the same minor as the Rust crates in desktop/src-tauri.
+      tauri:
+        patterns: ["@tauri-apps/*"]
+      mcp:
+        patterns: ["@modelcontextprotocol/*"]
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: cargo
+    directory: /forwarder
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 5
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: deps
+    groups:
+      forwarder-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: cargo
+    directory: /desktop/src-tauri
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 5
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: deps
+    groups:
+      tauri:
+        patterns: ["tauri", "tauri-*"]
+      desktop-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]

@@ -1,0 +1,33 @@
+# Betterleaks config: the built-in rule set plus the false positives this repo is known to have.
+# CI (.github/workflows/security.yml) and the pre-commit hook (.githooks/pre-commit) both pass it with `-c`.
+#
+# Keep the filter narrow. It only drops `generic-password` findings, so a token with a real format (GitHub PAT,
+# AWS key, private key…) is still reported even inside a test file. The two cases it drops:
+#   1. tests, fixtures and the UI mockup, which use made-up vault/master passwords on purpose;
+#   2. an error message in src/credential/credstate.mjs ("... 'wrong password' : 'account is disabled'");
+#   3. the Vietnamese UI labels in ui/lib/i18n.mjs: a key such as 'Wrong password' is followed by its translation, which
+#      always contains the Vietnamese word for "password" (matched by its code points: U+1EAD, U+1EA9).
+# Plus the exact fake secret src/credential/vault.test.mjs stores to check it never leaks (`SECRET_PW`), which
+# `generic-api-key` also matches: its current value and, for the history scan, the old one.
+# Plus the made-up `user:pw@` in a loopback URL that src/browser/apiguard.test.mjs checks is still refused
+# (`generic-credential-uri`).
+# The scan covers the whole git history, so each file is listed at its old root path (before the move to src/) as
+# well as its current one, and fixtures/ (now e2e/) stays in the list.
+betterleaksMinVersion = "1.10.0"
+
+filter = '''
+(finding["rule_id"] == "generic-password" && (
+    filter.matchesAny(attributes["path"], [`\.test\.mjs$`, `^fixtures/`, `^e2e/`, `^mockup/`]) ||
+    (attributes["path"] in ["credstate.mjs", "src/credential/credstate.mjs"] && finding["secret"] == "account is disabled") ||
+    (attributes["path"] == "ui/lib/i18n.mjs" && finding["secret"].contains("\u1eadt kh\u1ea9u"))
+))
+||
+(finding["rule_id"] == "generic-api-key" && attributes["path"] in ["vault.test.mjs", "src/credential/vault.test.mjs"] &&
+    finding["secret"] in ["fb-password-very-secret-9871", "mat-khau-FB-rat-bi-mat-9871"])
+||
+(finding["rule_id"] == "generic-credential-uri" && attributes["path"] == "src/browser/apiguard.test.mjs" &&
+    finding["secret"] == "pw")
+'''
+
+[extend]
+useDefault = true
