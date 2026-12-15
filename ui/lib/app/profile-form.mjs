@@ -213,13 +213,6 @@ export const localeOptions = () => {
 };
 
 /**
- * Suggested profile name: `profile-01`, `profile-02`... taking the smallest free number.
- *
- * Most profile creations are quick experiments and the name means nothing. Making people type a name makes
- * them stop and invent something they do not need. Prefilled, anyone who wants their own name can still
- * clear it and retype, while anyone who does not care just presses the create button.
- */
-/**
  * The collapsible "Advanced" block, shared by the add form and the edit drawer.
  *
  * Uses HTML's own <details> instead of building one: open/close, keyboard and screen reader support

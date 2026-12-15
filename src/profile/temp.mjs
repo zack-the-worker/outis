@@ -2,7 +2,7 @@
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomBytes, randomInt } from 'node:crypto';
-import { DATA_ROOT, hostPlatform, normalizeConf, assertConsistent, engineIdOf, engineStore, externalDefaultPlatform } from './config.mjs';
+import { DATA_ROOT, hostPlatform, normalizeConf, assertConsistent, engineIdOf, engineStore, externalDefaultPlatform, visible } from './config.mjs';
 import { FP_ENGINE } from '../engine/engines.mjs';
 import { fieldsOf } from '../engine/external.mjs';
 
@@ -16,7 +16,7 @@ import { fieldsOf } from '../engine/external.mjs';
 // both use the name), and the "tmp-" prefix is forbidden for regular profiles (the Local API blocks it at creation) so they never clash.
 export const TEMP_ROOT = join(DATA_ROOT, 'temp');
 export const isTempName = (name) => typeof name === 'string' && /^tmp-[0-9a-f]{8}$/.test(name);
-export const isReservedName = (name) => typeof name === 'string' && /^tmp-/i.test(name);
+export const isReservedName = (name) => typeof name === 'string' && /^tmp-/i.test(visible(name));
 export const newTempName = () => `tmp-${randomBytes(4).toString('hex')}`;
 export const tempDir = (name) => join(TEMP_ROOT, name);
 

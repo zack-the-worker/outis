@@ -206,9 +206,12 @@ export function cleanName(name) {
   return /[\p{L}\p{N}\p{S}]/u.test(visible(s)) && [...s].length <= 64 ? s : null;
 }
 
-// Zero-width characters and fillers draw nothing. They may stay in a name (emoji are joined with one), but must not be
-// all there is to it, nor all that tells two names apart.
-const visible = (s) => s.replace(/\p{Default_Ignorable_Code_Point}/gu, '');
+/**
+ * A name as a person reads it. Zero-width characters and fillers draw nothing, and the blank braille cell (U+2800) looks
+ * like a space. They may stay in a name (emoji are joined with one), but must not be all there is to it, nor all that
+ * tells two names apart.
+ */
+export const visible = (s) => s.replace(/\p{Default_Ignorable_Code_Point}/gu, '').replace(/[\s\u2800]+/g, ' ').trim();
 
 /** Names and ids compare without case: macOS and Windows folders do, and so does a person reading a list. */
 export const sameName = (a, b) => {
@@ -216,12 +219,14 @@ export const sameName = (a, b) => {
   return key(a) === key(b);
 };
 
-// Windows opens a device, not a folder, under these names, with or without an extension.
+// Windows opens a device, not a folder, under these names, with or without an extension. It also drops a trailing dot,
+// so "Inc." and "Inc" would share one folder.
 const isDeviceName = (s) => /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(s);
+const isSafeFolder = (s) => !isDeviceName(s) && !s.endsWith('.');
 
 /** The id of a new profile: the name itself when it can be one, else a folder-safe form of it that is not in `taken`. */
 export function idFromName(name, taken) {
-  if (isValidName(name) && !isDeviceName(name)) return name;
+  if (isValidName(name) && isSafeFolder(name)) return name;
   const slug = name
     .normalize('NFD')
     .replace(/\p{M}/gu, '')

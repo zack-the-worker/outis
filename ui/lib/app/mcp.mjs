@@ -5,7 +5,7 @@ import { getLang, t } from '../i18n.mjs';
 import * as api from '../api.mjs';
 import { SKILL_ON_DISK, mcpRowState } from '../api.mjs';
 import { state } from './state.mjs';
-import { showModal } from './modal.mjs';
+import { modalOpen, showModal } from './modal.mjs';
 import { render } from './render.mjs';
 
 // Install MCP + the Outis skill into AI apps
@@ -98,7 +98,7 @@ const skillText = (apps) => ({
   button: t('Install skill'),
 });
 
-export const mcpModalOpen = () => !!document.querySelector('[data-modal="mcp-install"]');
+export const mcpModalOpen = () => modalOpen('mcp-install');
 
 export function mcpRow(c) {
   const state = mcpRowState(c);

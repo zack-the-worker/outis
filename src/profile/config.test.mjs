@@ -216,6 +216,9 @@ test('two names that look the same are the same name, and a name must show somet
   assert.ok(L.sameName('Sh\u00ADop\u2060', 'Shop'));
   assert.ok(!L.sameName('Shop', 'Shop 2'));
   assert.equal(L.cleanName('\u3164'), null, 'a Hangul filler counts as a letter but draws nothing');
+  assert.equal(L.cleanName('\u2800'), null, 'a blank braille cell counts as a symbol but draws nothing');
+  assert.ok(L.sameName('Shop\u28001', 'Shop 1'), 'and looks like a space inside a name');
+  assert.ok(L.isReservedName('\u200Btmp-x') && L.isReservedName('\u2800tmp-x'), 'a name that reads as a temporary profile is one');
   assert.equal(L.cleanName('\u{1F468}\u200D\u{1F4BB} dev'), '\u{1F468}\u200D\u{1F4BB} dev', 'a joined emoji stays whole');
 });
 
@@ -238,5 +241,8 @@ test('idFromName: a plain name is the id itself, any other becomes a safe folder
   // Windows opens the device instead of a folder with one of these names, whatever the extension.
   for (const [n, id] of [['C\u00f4n', 'profile-con'], ['AUX', 'profile-aux'], ['com1', 'profile-com1'], ['nul.txt', 'nul-txt']]) assert.equal(L.idFromName(n, []), id);
   assert.equal(L.idFromName('console', []), 'console');
+  // Windows drops a trailing dot: "Inc." and "Inc" would be one folder, so one set of logins.
+  assert.equal(L.idFromName('Inc.', ['Inc']), 'inc-2');
+  assert.equal(L.idFromName('v1.2', []), 'v1.2');
   for (const n of ['../../etc', '-x', 'a/b', '. .', '--flag x']) assert.ok(L.isValidName(L.idFromName(n, [])), n);
 });

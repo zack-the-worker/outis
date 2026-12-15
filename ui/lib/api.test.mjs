@@ -268,6 +268,10 @@ test('the card shows the display name; a server that sends none falls back to th
   assert.deepEqual([v.id, v.name, v.initials], ['facebook-shop-1', 'Facebook Shop 1', 'FS']);
   assert.equal(toView(HS).name, 'p4');
   assert.equal(toView({ ...HS, name: '\u{1F98A} fox' }).initials, '\u{1F98A}F', 'an emoji is not cut in half');
+  const initials = (name) => toView({ ...HS, name }).initials;
+  assert.equal(initials('\u{1F1FB}\u{1F1F3} shop'), '\u{1F1FB}\u{1F1F3}S', 'a flag is two code points, one picture');
+  assert.equal(initials('\u{1F468}\u200D\u{1F4BB} dev'), '\u{1F468}\u200D\u{1F4BB}D', 'and a joined emoji three');
+  assert.equal(initials('\u{1F1FB}\u{1F1F3}'), '\u{1F1FB}\u{1F1F3}');
 });
 
 test('profiles are listed by the name people see, temporary ones last', async () => {

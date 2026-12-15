@@ -434,10 +434,13 @@ export const LOGIN_STATUS = {
 // changes only this file needs editing.
 // -----------------------------------------------------------------------------
 
+const GRAPHEMES = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 const initialsOf = (name) => {
-  // By character, not by UTF-16 unit: a name may start with an emoji.
-  const words = name.split(/[^\p{L}\p{N}\p{S}]+/u).filter(Boolean).map((w) => [...w]);
-  const take = words.length >= 2 ? words[0][0] + words[1][0] : [...name].slice(0, 2).join('');
+  // By what a person sees as one character: an emoji or a flag is several code points. The joiners and marks that hold
+  // them together must not split a word either.
+  const letters = (s) => [...GRAPHEMES.segment(s)].map((g) => g.segment);
+  const words = name.split(/[^\p{L}\p{N}\p{S}\p{M}\u200D\u{E0020}-\u{E007F}]+/u).filter(Boolean).map(letters);
+  const take = words.length >= 2 ? words[0][0] + words[1][0] : letters(name).slice(0, 2).join('');
   return take.toUpperCase();
 };
 

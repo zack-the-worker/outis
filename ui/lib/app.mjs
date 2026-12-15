@@ -15,7 +15,7 @@ import { connect, refresh, run } from './app/stream.mjs';
 import { installEngine, loadEngines } from './app/sidebar.mjs';
 import { renderProfilesGrid, renderSessions } from './app/profiles.mjs';
 import { renderDrawer, openDrawer, closeDrawer, saveDrawer } from './app/drawer.mjs';
-import { pendingConfirm, closeModal } from './app/modal.mjs';
+import { pendingConfirm, closeModal, modalOpen } from './app/modal.mjs';
 import { openDeleteConfirm, openResetFpConfirm, runNetcheck, profileDraft, readProfileForm, openModal, createProfile } from './app/profile-form.mjs';
 import { openMenu, closeMenu } from './app/menu.mjs';
 import { openRename, saveRename } from './app/rename.mjs';
@@ -359,8 +359,9 @@ document.addEventListener('input', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeMenu();
-    closeModal();
-    closeDrawer();
+    // One layer at a time: the drawer behind a dialog may hold edits that are not saved yet.
+    if (modalOpen()) closeModal();
+    else closeDrawer();
     return;
   }
   // Enter in a modal form = press that form's own primary button. We must ask which

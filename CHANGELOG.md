@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows
 - The README is now a short guide for people with no technical background, with the macOS "is damaged" fix in the install
   steps. Everything technical moved to `docs/technical-guide.md`.
 - Profiles are listed by name, and two profiles cannot have names that differ only in upper and lower case.
+- `Esc` closes a dialog first and leaves the profile settings behind it open, with what was not saved yet.
 
 ### Removed
 

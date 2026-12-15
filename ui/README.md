@@ -71,7 +71,8 @@ the dark value and shows the wrong colour.
 | Recessed | `.spatial-recessed` | Everywhere that takes input: input fields, segmented track, endpoint display |
 
 Depth tells a story: recessed is where you type, L2 is where you read, L3 is what is
-blocking L2, so it always comes with a backdrop and can always be closed with `Esc`.
+blocking L2, so it always comes with a backdrop and can always be closed with `Esc`, one layer at a
+time: a dialog first, then the drawer behind it.
 
 A clickable card gets `.is-interactive` (or is made an `<a>`/`<button>`); a card that is only
 for reading does not. A hover colour change on something that cannot be clicked lies to the user.

@@ -30,6 +30,26 @@ test('a redraw keeps what the user changed and takes the rest from the server', 
   assert.equal(fresh[3].value, 'g2');
 });
 
+test('a choice that is gone falls back to what is saved, never to empty', () => {
+  // The user picked proxy B without saving, then B was deleted elsewhere. An empty select would make Save drop the
+  // proxy in use, and the profile would open on the real IP.
+  let value = 'A';
+  const proxy = { ...input('dProxyId', ''), options: [{ value: '' }, { value: 'A' }] };
+  Object.defineProperty(proxy, 'value', { get: () => value, set: (v) => void (value = proxy.options.some((o) => o.value === v) ? v : '') });
+  restoreEdits(form(proxy), new Map([['dProxyId', 'A']]), new Map([['dProxyId', 'B']]));
+  assert.equal(proxy.value, 'A');
+  restoreEdits(form(proxy), new Map([['dProxyId', 'A']]), new Map([['dProxyId', '']]));
+  assert.equal(proxy.value, '', 'choosing no proxy is still a choice');
+});
+
+test('an opened section stays open after a redraw', () => {
+  // Edits inside a section that closes by itself are out of sight, yet Save still sends them.
+  const details = (open) => ({ id: 'dAdv', tagName: 'DETAILS', dataset: {}, open, getAttribute: () => null });
+  const fresh = details(false);
+  restoreEdits(form(fresh), formValues(form(details(false))), formValues(form(details(true))));
+  assert.equal(fresh.open, true);
+});
+
 test('the name of a copy fits the limit the server enforces', () => {
   assert.equal(copyName('Shop'), 'Shop-copy');
   const long = copyName('\u{1F98A}'.repeat(64));
