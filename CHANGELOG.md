@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
 ### Added
 
 - Profiles can be renamed, also while they run: **Rename** in the profile's menu, the pencil in its details, or
@@ -39,5 +41,6 @@ First public release.
 - An encrypted credential vault with TOTP. Agents use a secret by name and never see its value.
 - A Local API and UI in English and Vietnamese, and a desktop app for macOS, Windows and Linux.
 
-[Unreleased]: https://github.com/zack-the-worker/outis/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/zack-the-worker/outis/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/zack-the-worker/outis/releases/tag/v1.1.0
 [1.0.0]: https://github.com/zack-the-worker/outis/releases/tag/v1.0.0
