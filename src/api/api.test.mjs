@@ -3,13 +3,13 @@ import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { request } from 'node:http';
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as launcher from '../profile/launcher.mjs';
 import { createStore } from '../workflow/workflow.mjs';
 import { createProxyStore } from '../proxy/proxies.mjs';
-import { createApi, processTreeCache, startEmbeddedApi } from './api.mjs';
+import { createApi, loadToken, processTreeCache, startEmbeddedApi } from './api.mjs';
 import { createVault } from '../credential/vault.mjs';
 import { createMcpInstaller, launchSpec, skillSource } from '../mcp/mcpinstall.mjs';
 import { unzip } from '../workflow/data.mjs';
@@ -1940,4 +1940,28 @@ test('a failed engine install is logged once, however many callers waited on it'
     console.error = orig;
   }
   assert.equal(logged.filter((m) => /ENOTFOUND/.test(m)).length, 1, logged.join('\n'));
+});
+
+test('loadToken: creates a private token once and then keeps returning the same one', () => {
+  const root = mkdtempSync(join(tmpdir(), 'outis-token-'));
+  try {
+    const first = loadToken(root);
+    assert.match(first.token, /^[\w-]{32}$/);
+    if (process.platform !== 'win32') {
+      assert.equal(statSync(first.file).mode & 0o777, 0o600, 'the token unlocks the whole API: only its owner may read it');
+    }
+    assert.equal(loadToken(root).token, first.token, 'a second start must not replace the token clients already hold');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('loadToken: an existing token file is never overwritten', () => {
+  const root = mkdtempSync(join(tmpdir(), 'outis-token-'));
+  try {
+    writeFileSync(join(root, '.api-token'), 'kept-token\n');
+    assert.equal(loadToken(root).token, 'kept-token');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

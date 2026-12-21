@@ -292,7 +292,8 @@ const BLOCKS = new Set([
 // Characters at the start of a line that Markdown reads as structure. Escape only at the START of a line: escaping everywhere makes
 // the text full of \ and harder for the model to read, while the real risk is only a line starting with "#" or "-".
 const escapeLineStart = (s) => s.replace(/^(\s*)([#>\-+*]|\d+[.)])(\s)/gm, '$1\\$2$3');
-const inlineEscape = (s) => s.replace(/([*_`[\]])/g, '\\$1');
+// The backslash is escaped too: left alone, a page's own "\*" would turn into "\\*" and cancel the escape after it.
+const inlineEscape = (s) => s.replace(/([\\*_`[\]])/g, '\\$1');
 
 const collapse = (s) => s.replace(/[ \t]+/g, ' ');
 

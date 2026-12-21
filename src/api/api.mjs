@@ -140,7 +140,7 @@
 // a cross-origin fetch cannot read the body when the server sends no CORS headers, and the Host check blocks DNS rebinding.
 import { createServer } from 'node:http';
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { HttpError, readJson } from './http.mjs';
 import { VERSION } from '../shared/version.mjs';
@@ -1038,10 +1038,16 @@ export async function startEmbeddedApi({ token, port, env = process.env, ...rest
   return api;
 }
 
-export function loadToken() {
-  const file = join(launcher.DATA_ROOT, '.api-token');
-  mkdirSync(launcher.DATA_ROOT, { recursive: true });
-  if (!existsSync(file)) writeFileSync(file, randomBytes(24).toString('base64url') + '\n', { mode: 0o600 });
+export function loadToken(root = launcher.DATA_ROOT) {
+  const file = join(root, '.api-token');
+  mkdirSync(root, { recursive: true });
+  // Create-only ('wx'), not "check, then write": two servers starting at once must not each write a token and leave
+  // one of them holding a token the file no longer has.
+  try {
+    writeFileSync(file, randomBytes(24).toString('base64url') + '\n', { mode: 0o600, flag: 'wx' });
+  } catch (e) {
+    if (e.code !== 'EEXIST') throw e;
+  }
   return { file, token: readFileSync(file, 'utf8').trim() };
 }
 

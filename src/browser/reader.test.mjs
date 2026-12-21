@@ -185,6 +185,13 @@ test('escape: a line starting with a Markdown character does not turn into struc
   assert.match(out, /^\\- not a bullet/m);
 });
 
+test('escape: a backslash in the page text is kept literally, so it cannot cancel the escape after it', () => {
+  // Without escaping the backslash, "\*" would come out as "\\*": an escaped backslash followed by a bare "*", which
+  // Markdown then reads as emphasis and drops the text's own backslash.
+  const tree = el('body', el('article', el('p', 'Match every file with \\*.txt here and in the subfolders too'), ...para(3)));
+  assert.match(md(tree), /with \\\\\\\*\.txt here/);
+});
+
 test('code that already contains backticks is still fenced correctly', () => {
   const tree = el('body', el('article', el('pre', el('code', 'in("```")')), ...para(3)));
   const out = md(tree);

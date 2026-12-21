@@ -36,8 +36,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - uses: dtolnay/rust-toolchain@stable
+      # Pinned to a commit (a third-party action runs with this job's token); Dependabot keeps the pin current.
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
+          toolchain: stable
           components: clippy
       # zstd is optional (gzip through Node's zlib is the fallback); installing it on Linux exercises the zstd path too.
       - name: Install zstd
@@ -89,7 +91,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - uses: dtolnay/rust-toolchain@stable
+      # Pinned to a commit (a third-party action runs with this job's token); Dependabot keeps the pin current.
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
       # A data folder of its own: the suites create and delete profiles in it.
       - name: Data folder
         run: echo "OUTIS_DATA_DIR=$RUNNER_TEMP/outis-e2e" >> "$GITHUB_ENV"

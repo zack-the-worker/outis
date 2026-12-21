@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `outis_read_page` escapes a backslash in the page text, so a page's own `\*` no longer turns into emphasis.
+- Two Outis servers starting at the same moment can no longer end up with different API tokens.
+- Code-scanning findings: third-party GitHub Actions are pinned to a commit, files are no longer checked and then
+  opened again in two steps, and values spliced into in-page scripts escape `<`, `>`, `/` and line separators.
+
 ## [1.1.0] - 2026-12-15
 
 ### Added
