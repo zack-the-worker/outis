@@ -210,8 +210,10 @@ export function disablePasswordSaving(dataDir, { downloadDir = null } = {}) {
     const dir = join(dataDir, 'Default');
     const file = join(dir, 'Preferences');
     let cur = {};
-    if (existsSync(file)) {
-      try { cur = JSON.parse(readFileSync(file, 'utf8')); } catch { return false; } // broken file: let Chrome deal with it
+    let text = null;
+    try { text = readFileSync(file, 'utf8'); } catch (e) { if (e.code !== 'ENOENT') return false; }
+    if (text !== null) {
+      try { cur = JSON.parse(text); } catch { return false; } // broken file: let Chrome deal with it
     }
     mkdirSync(dir, { recursive: true });
     deepMerge(cur, PREFS_NO_PASSWORD_SAVE);
@@ -430,13 +432,22 @@ const COOKIE_FILES = ['Cookies', 'Cookies-journal'];
  *
  * `open` lets tests replace the real Chrome.
  */
+// Create-only: an existing marker is kept as it is, without a separate existence check that could go stale.
+function writeMarkerOnce(marker) {
+  try {
+    writeFileSync(marker, 'os\n', { flag: 'wx' });
+  } catch (e) {
+    if (e.code !== 'EEXIST') throw e;
+  }
+}
+
 export async function ensureOsCookieKey({ eng, dataDir, cacheDir, open = openForCookies, platform = process.platform }) {
   const marker = join(dataDir, COOKIE_KEY_MARKER);
   // --use-mock-keychain only ever existed on macOS: elsewhere no profile was encrypted with the fixed key, so there is
   // nothing to migrate and the profile already uses the OS store (DPAPI on Windows, Secret Service on Linux).
   // An external engine never had the mock keychain either, and opening it a second time may cost a license seat.
   if (platform !== 'darwin' || eng?.external || cookieKeyMode(dataDir) === 'os') {
-    if (!existsSync(marker)) writeFileSync(marker, 'os\n');
+    writeMarkerOnce(marker);
     return { migrated: false };
   }
   const def = join(dataDir, 'Default');

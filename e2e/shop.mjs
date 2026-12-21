@@ -26,6 +26,7 @@
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { totp, parseTotp } from '../src/credential/totp.mjs';
+import { jsString } from '../src/browser/apiguard.mjs';
 
 const ITEMS = [
   { id: 1, name: 'Mechanical keyboard', price: 1290000, brand: 'Keychron' },
@@ -71,7 +72,7 @@ function mainButton(u, { name, onclick }) {
   const html = `<button id="main" onclick="${esc(onclick)}">${esc(label)}</button>`;
   const slow = Number(u.searchParams.get('slow') ?? 0);
   if (!slow) return html;
-  return `<div id="wait">Loading…</div><script>setTimeout(()=>{document.getElementById('wait').outerHTML=${JSON.stringify(html)}},${slow})</script>`;
+  return `<div id="wait">Loading…</div><script>setTimeout(()=>{document.getElementById('wait').outerHTML=${jsString(html)}},${slow})</script>`;
 }
 
 const cart = new Map(); // fake session: one cart for the whole server, enough for testing

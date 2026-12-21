@@ -36,7 +36,14 @@ export const apiMarkOf = (random) => `OUTIS_API_ORIGIN_${random.toString('hex')}
  * function: evaluate() checks that first (bodySyntaxError in evaluate.mjs).
  */
 export const inPageGuard = (apiUrl, mark) =>
-  apiUrl ? `if ((${isApiUrl})(location.href, ${JSON.stringify(String(apiUrl))})) throw new Error(${JSON.stringify(mark)});` : '';
+  apiUrl ? `if ((${isApiUrl})(location.href, ${jsString(apiUrl)})) throw new Error(${jsString(mark)});` : '';
+
+/**
+ * `v` as a JS string literal that is safe to splice into generated code: JSON.stringify, plus \uXXXX escapes for the
+ * characters it leaves raw that could end a surrounding <script> or a line (<, >, /, U+2028, U+2029).
+ */
+export const jsString = (v) =>
+  JSON.stringify(String(v)).replace(/[<>/\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 
 export const apiTabRefused = (url) =>
   `Refused: this tab shows the Outis Local API${url ? ` (${url})` : ''}. Agents may never read or drive that page: it holds the API token. ` +

@@ -1,6 +1,6 @@
 // Reading a file into a list of records: CSV/TSV (delimiter sniffing), JSON and JSON Lines, and .xlsx parsed by hand
 // (ZIP central directory + inflateRawSync + bounded XML regexes), all capped in size.
-import { readFileSync, statSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import zlib from 'node:zlib';
 import { DataError } from './data-error.mjs';
@@ -582,13 +582,19 @@ export function parseXlsx(buffer, { header = true, dates = 'iso' } = {}) {
 export function readTable(path, { sheet, delimiter, header = true, dates = 'iso', maxBytes = READ_MAX_BYTES } = {}) {
   const ext = extname(String(path)).toLowerCase();
   let buf;
+  let fd;
   try {
-    const size = statSync(path).size;
+    // Size check and read go through ONE open file: checking the path and then reading it again would let the file be
+    // swapped for a bigger one in between.
+    fd = openSync(path, 'r');
+    const size = fstatSync(fd).size;
     if (size > maxBytes) throw new DataError(`"${path}" is too large to read (${mb(size)}, max ${mb(maxBytes)})`);
-    buf = readFileSync(path);
+    buf = readFileSync(fd);
   } catch (e) {
     if (e instanceof DataError) throw e;
     throw new DataError(`Cannot read "${path}": ${e.code === 'ENOENT' ? 'no such file' : e.message}`);
+  } finally {
+    if (fd !== undefined) closeSync(fd);
   }
 
   if (ext === '.xlsx') {

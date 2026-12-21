@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
 import { Browser, ToolError } from './browser.mjs';
-import { isApiUrl } from './apiguard.mjs';
+import { isApiUrl, inPageGuard } from './apiguard.mjs';
 
 const API = 'http://127.0.0.1:7777';
 
@@ -266,4 +266,15 @@ test('network: responses from the API origin are not captured', () => {
   resp('1', 'http://127.0.0.1:7777/profiles');
   resp('2', 'http://127.0.0.1:3000/api');
   assert.deepEqual(b.responses().map((r) => r.url), ['http://127.0.0.1:3000/api']);
+});
+
+test('inPageGuard: values become JS string literals with no raw "<", ">", "/" or line separators', () => {
+  // JSON.stringify alone leaves "</script>" and U+2028 as they are; the guard is code, so a value must never be able
+  // to end up as anything but the one string it was.
+  const url = 'http://127.0.0.1:7777/</script><b>\u2028\u2029';
+  const code = inPageGuard(url, 'MARK</x>');
+  const literals = code.slice(code.indexOf('(location.href, '));
+  assert.doesNotMatch(literals, /[<>/\u2028\u2029]/, 'no raw <, > or / may reach the generated code');
+  // The literals still carry exactly the original values: the guard fires on the API URL and throws the mark.
+  assert.throws(() => runInNewContext(code, { location: { href: 'http://127.0.0.1:7777/' }, URL }), (e) => e.message === 'MARK</x>');
 });

@@ -60,15 +60,16 @@ jobs:
       # Fails on high/critical advisories in the npm tree (the lockfile is what ships).
       - name: npm audit
         run: npm audit --audit-level=high
-      # RustSec advisories for both Cargo lockfiles. Only `advisories`: licenses/bans/sources need a deny.toml
+      # RustSec advisories for both Cargo lockfiles. The action is pinned to a commit (it runs with this job's token);
+      # Dependabot keeps the pin current. Only `advisories`: licenses/bans/sources need a deny.toml
       # policy we have not written yet.
       - name: cargo-deny (forwarder)
-        uses: EmbarkStudios/cargo-deny-action@v2
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
         with:
           manifest-path: forwarder/Cargo.toml
           command: check advisories
       - name: cargo-deny (desktop)
-        uses: EmbarkStudios/cargo-deny-action@v2
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
         with:
           manifest-path: desktop/src-tauri/Cargo.toml
           command: check advisories
