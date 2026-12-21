@@ -192,6 +192,13 @@ test('escape: a backslash in the page text is kept literally, so it cannot cance
   assert.match(md(tree), /with \\\\\\\*\.txt here/);
 });
 
+test('a code block keeps its backslashes exactly as the page shows them', () => {
+  // Inside a fence nothing is an escape, so the reader must undo its own escaping completely: a doubled backslash
+  // would hand the model a wrong path or wrong code.
+  const tree = el('body', el('article', el('pre', el('code', 'cd C:\\Users\\me && echo a\\*b')), ...para(3)));
+  assert.match(md(tree), /\ncd C:\\Users\\me && echo a\\\*b\n/);
+});
+
 test('code that already contains backticks is still fenced correctly', () => {
   const tree = el('body', el('article', el('pre', el('code', 'in("```")')), ...para(3)));
   const out = md(tree);

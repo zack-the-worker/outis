@@ -1965,3 +1965,27 @@ test('loadToken: an existing token file is never overwritten', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('loadToken: an empty token file is refused instead of becoming an empty token', () => {
+  // An empty token would let the API accept an empty Bearer header. The file is empty while another server is still
+  // writing it, or after a crash mid-write: wait briefly for the content, then fail loudly naming the file.
+  const root = mkdtempSync(join(tmpdir(), 'outis-token-'));
+  try {
+    writeFileSync(join(root, '.api-token'), '');
+    assert.throws(() => loadToken(root, { waitMs: 20 }), /\.api-token is empty/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('loadToken: without hard links on the volume it still creates the token', () => {
+  const root = mkdtempSync(join(tmpdir(), 'outis-token-'));
+  try {
+    const noLinks = () => { throw Object.assign(new Error('no links'), { code: 'EPERM' }); };
+    const { token } = loadToken(root, { link: noLinks });
+    assert.match(token, /^[\w-]{32}$/);
+    assert.equal(loadToken(root).token, token);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

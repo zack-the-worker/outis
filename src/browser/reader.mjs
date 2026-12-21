@@ -436,7 +436,7 @@ function renderBlock(node, ctx, depth = 0) {
     case 'hr': return '---';
     case 'pre': {
       const body = kidsOf(node).map((k) => renderInline(k, { ...ctx, pre: true })).join('')
-        .replace(/\\([*_`[\]])/g, '$1');
+        .replace(/\\([\\*_`[\]])/g, '$1');
       const code = body.replace(/^\n+|\s+$/g, '');
       if (!code) return '';
       // Fence longer than any ``` run already inside the code, otherwise the block would end halfway.

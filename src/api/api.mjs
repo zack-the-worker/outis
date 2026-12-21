@@ -140,7 +140,7 @@
 // a cross-origin fetch cannot read the body when the server sends no CORS headers, and the Host check blocks DNS rebinding.
 import { createServer } from 'node:http';
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { HttpError, readJson } from './http.mjs';
 import { VERSION } from '../shared/version.mjs';
@@ -1038,17 +1038,40 @@ export async function startEmbeddedApi({ token, port, env = process.env, ...rest
   return api;
 }
 
-export function loadToken(root = launcher.DATA_ROOT) {
+/**
+ * The API token in <data>/.api-token, created on first use. Two servers starting at once must agree on one token, so
+ * the file is created only if it is missing, and appears with its content already written: written to a private temp
+ * file, then hard-linked into place (EEXIST: another server won). `link` and `waitMs` are injected by tests.
+ */
+export function loadToken(root = launcher.DATA_ROOT, { link = linkSync, waitMs = 1000 } = {}) {
   const file = join(root, '.api-token');
   mkdirSync(root, { recursive: true });
-  // Create-only ('wx'), not "check, then write": two servers starting at once must not each write a token and leave
-  // one of them holding a token the file no longer has.
+  const tmp = `${file}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
+  const fresh = randomBytes(24).toString('base64url') + '\n';
+  writeFileSync(tmp, fresh, { mode: 0o600 });
   try {
-    writeFileSync(file, randomBytes(24).toString('base64url') + '\n', { mode: 0o600, flag: 'wx' });
+    try {
+      link(tmp, file);
+    } catch (e) {
+      if (e.code === 'EEXIST') throw e;
+      // No hard links on this volume (exFAT, FAT32, some shares): an exclusive create, during which another reader
+      // may briefly see an empty file; the read below waits that out.
+      if (!['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 'EXDEV'].includes(e.code)) throw e;
+      writeFileSync(file, fresh, { mode: 0o600, flag: 'wx' });
+    }
   } catch (e) {
     if (e.code !== 'EEXIST') throw e;
+  } finally {
+    rmSync(tmp, { force: true });
   }
-  return { file, token: readFileSync(file, 'utf8').trim() };
+  // Never serve an empty token: the API would then accept an empty Bearer header.
+  const step = 25;
+  for (let waited = 0; ; waited += step) {
+    const token = readFileSync(file, 'utf8').trim();
+    if (token) return { file, token };
+    if (waited >= waitMs) throw new Error(`${file} is empty. Stop Outis, delete that file and start again to get a new token.`);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, step);
+  }
 }
 
 if (import.meta.main) {
